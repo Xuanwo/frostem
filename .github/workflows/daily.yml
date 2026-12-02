@@ -1,25 +1,39 @@
 name: daily-upstream
 
-# Tracks snowballstem/snowball main and commits the regenerated sources plus the version bump.
+# Tracks snowballstem/snowball main, commits the regenerated sources and version bump,
+# then creates the v* tag/GitHub Release and publishes the crate through crates.io
+# Trusted Publishing (OIDC).
 #
-# Split so that upstream code is never run with write access to this repository:
-#   - sync:   clones upstream, runs `make` and the snowball generator, tests the result.
-#             Repository permissions are read-only, so a compromised upstream can only
-#             break its own run.
-#   - commit: never runs generated or upstream code. It downloads the generated files,
-#             checks that they are exactly the allowed set, copies them into a clean
-#             checkout, checks again, and pushes.
+# The tag is created with GITHUB_TOKEN. GitHub does not start workflows for events
+# caused by GITHUB_TOKEN, so this run cannot trigger .github/workflows/publish.yml;
+# it must create the release and publish here. publish.yml remains the path for tags
+# pushed by a maintainer.
 #
-# Neither job creates a tag, a GitHub Release or a crates.io version. Publication is
-# .github/workflows/publish.yml, triggered by pushing a v* tag.
+# Jobs are split by permission:
+#   - sync:    contents: read   runs upstream code, decides version/no-op, builds the package
+#   - release: contents: write  applies verified generated files, commits, tags, releases
+#   - publish: id-token: write  uploads the verified package; no repo writes
+#
+# The sync job runs all upstream code (snowball make, generator, tests, cargo package)
+# without repository write credentials, and is the only job that executes generated
+# code. The release job never executes it. The publish job re-checks the tag/version
+# and uploads with --no-verify, so generated code never runs with an OIDC token.
+# The publish job has no GitHub Environment: its crates.io trusted publisher is
+# configured for daily.yml with no environment.
 
 on:
   schedule:
-    # Once per day (UTC). Policy: detect HEAD once daily and sync when it moved.
+    # Once per day (UTC). Policy: detect HEAD once daily; publish when it moved.
+    # Version bump lives in scripts/sync_from_snowball.py (algorithms/ gate).
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish even if upstream pin already matches HEAD (initial release)"
+        type: boolean
+        default: false
 
-# Read-only by default; only the commit job raises it, and only for the push.
+# Read-only by default; jobs raise only the permissions they need.
 permissions:
   contents: read
 
@@ -33,8 +47,13 @@ jobs:
     permissions:
       contents: read
     outputs:
+      base_sha: ${{ github.sha }}
       changed: ${{ steps.changed.outputs.changed }}
       upstream: ${{ steps.upstream.outputs.commit }}
+      version: ${{ steps.version.outputs.version }}
+      previous_upstream: ${{ steps.pin.outputs.commit }}
+      previous_version: ${{ steps.pin.outputs.version }}
+      previous_tag: ${{ steps.pin.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,13 +75,23 @@ jobs:
         with:
           crate: cargo-semver-checks
 
-      - name: Read current upstream pin
+      - name: Read current upstream pin and previous release
         id: pin
         run: |
           if [[ -f upstream-pin.toml ]]; then
             echo "commit=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)" >> "$GITHUB_OUTPUT"
           else
             echo "commit=" >> "$GITHUB_OUTPUT"
+          fi
+          # Previous crate version / tag (before this sync rewrites Cargo.toml).
+          prev_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          echo "version=${prev_version}" >> "$GITHUB_OUTPUT"
+          if [[ -n "$prev_version" ]] && git rev-parse "v${prev_version}" >/dev/null 2>&1; then
+            echo "tag=v${prev_version}" >> "$GITHUB_OUTPUT"
+          else
+            # Fall back to latest v* tag on this branch, if any.
+            prev_tag=$(git tag -l 'v*' --sort=-version:refname | head -1 || true)
+            echo "tag=${prev_tag}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Resolve snowball main HEAD
@@ -81,9 +110,13 @@ jobs:
         run: |
           new="${{ steps.upstream.outputs.commit }}"
           old="${{ steps.pin.outputs.commit }}"
-          if [[ -n "$old" && "$old" == "$new" ]]; then
+          force="${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}"
+          if [[ "$force" == "true" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Force publish requested for $new"
+          elif [[ -n "$old" && "$old" == "$new" ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream HEAD unchanged ($new); nothing to sync."
+            echo "Upstream HEAD unchanged ($new); nothing to publish."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "Upstream moved: ${old:-<none>} -> $new"
@@ -108,7 +141,7 @@ jobs:
             exit 1
           fi
 
-          # Keep CI logs out of the repo working tree (avoid dirty commit / accidental noise).
+          # Keep CI logs out of the repo working tree (avoid dirty publish / accidental commit).
           semver_out="${RUNNER_TEMP}/semver.out"
           semver_err="${RUNNER_TEMP}/semver.err"
 
@@ -165,8 +198,16 @@ jobs:
         if: steps.changed.outputs.changed == 'true'
         run: cargo test
 
+      # Build and verify the exact package that will be released, here in the read-only
+      # job: this is the only place upstream-generated code may execute. The publish job
+      # uploads with --no-verify, so it never compiles generated code while holding an
+      # OIDC token; the release job never runs generated code at all.
+      - name: Verify the final package (read-only)
+        if: steps.changed.outputs.changed == 'true'
+        run: cargo package --allow-dirty
+
       # Fails the run instead of silently dropping output if the sync scripts ever start
-      # writing outside the set that publish.yml packages (see `include` in Cargo.toml).
+      # writing outside the set that is packaged (see `include` in Cargo.toml).
       - name: Verify the sync only touched generated files
         if: steps.changed.outputs.changed == 'true'
         run: |
@@ -176,7 +217,7 @@ jobs:
             echo "upstream moved but the sync produced no file changes" >&2
             exit 1
           fi
-          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml)$' || true)
+          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml|LICENSE-SNOWBALL)$' || true)
           if [[ -n "$unexpected" ]]; then
             echo "sync changed files outside the generated set:" >&2
             printf '%s\n' "$unexpected" >&2
@@ -192,7 +233,7 @@ jobs:
           rm -rf "$generated"
           mkdir -p "$generated"
           cp -a src "$generated/src"
-          cp Cargo.toml upstream-pin.toml "$generated/"
+          cp Cargo.toml upstream-pin.toml LICENSE-SNOWBALL "$generated/"
 
       - name: Upload the generated files
         if: steps.changed.outputs.changed == 'true'
@@ -203,15 +244,23 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  commit:
+  release:
     needs: sync
     if: needs.sync.outputs.changed == 'true'
     runs-on: ubuntu-latest
-    # Only this job may write, and it only copies previously generated files and pushes.
+    # Only this job may write repository content, and it never runs upstream build code.
     permissions:
       contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Stay on the commit the sync job read, so a main advance fails the push
+          # instead of silently committing a version decided from older content.
+          ref: ${{ needs.sync.outputs.base_sha }}
+          fetch-depth: 0
 
       - name: Download the generated files
         uses: actions/download-artifact@v4
@@ -227,12 +276,12 @@ jobs:
         run: |
           set -euo pipefail
           generated="${RUNNER_TEMP}/generated"
-          if [[ ! -d "${generated}/src" || ! -f "${generated}/Cargo.toml" || ! -f "${generated}/upstream-pin.toml" ]]; then
-            echo "artifact is missing one of src/, Cargo.toml, upstream-pin.toml" >&2
+          if [[ ! -d "${generated}/src" || ! -f "${generated}/Cargo.toml" || ! -f "${generated}/upstream-pin.toml" || ! -f "${generated}/LICENSE-SNOWBALL" ]]; then
+            echo "artifact is missing one of src/, Cargo.toml, upstream-pin.toml, LICENSE-SNOWBALL" >&2
             exit 1
           fi
           unexpected=$(cd "$generated" && find . -mindepth 1 -maxdepth 1 \
-            ! -name src ! -name Cargo.toml ! -name upstream-pin.toml -print)
+            ! -name src ! -name Cargo.toml ! -name upstream-pin.toml ! -name LICENSE-SNOWBALL -print)
           if [[ -n "$unexpected" ]]; then
             echo "artifact contains entries outside the generated set:" >&2
             printf '%s\n' "$unexpected" >&2
@@ -251,6 +300,7 @@ jobs:
           rsync -a --delete "${generated}/src/" src/
           cp "${generated}/Cargo.toml" Cargo.toml
           cp "${generated}/upstream-pin.toml" upstream-pin.toml
+          cp "${generated}/LICENSE-SNOWBALL" LICENSE-SNOWBALL
 
       - name: Verify only generated paths changed
         run: |
@@ -260,20 +310,142 @@ jobs:
             echo "artifact produced no change against main" >&2
             exit 1
           fi
-          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml)$' || true)
+          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml|LICENSE-SNOWBALL)$' || true)
           if [[ -n "$unexpected" ]]; then
             echo "refusing to commit paths outside the generated set:" >&2
             printf '%s\n' "$unexpected" >&2
             exit 1
           fi
 
+      # The version decision already skips existing tags and published versions. This
+      # catches a tag/crate that appeared between that decision and this job.
+      - name: Refuse to reuse an existing tag or published version
+        env:
+          VERSION: ${{ needs.sync.outputs.version }}
+        run: |
+          set -euo pipefail
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "tag v${VERSION} already exists; refusing to duplicate it" >&2
+            exit 1
+          fi
+          if curl -fsSL -A "frostem-ci" \
+            "https://crates.io/api/v1/crates/frostem/${VERSION}" >/dev/null 2>&1; then
+            echo "frostem ${VERSION} is already published; refusing duplicate publication" >&2
+            exit 1
+          fi
+
       - name: Commit and push sync
+        id: commit
         env:
           UPSTREAM: ${{ needs.sync.outputs.upstream }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A src Cargo.toml upstream-pin.toml
+          git add -A src Cargo.toml upstream-pin.toml LICENSE-SNOWBALL
           git commit -m "chore: sync snowball ${UPSTREAM}"
-          git push
+          # The job checks out a commit, not a branch; push it back to the run's branch.
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate release notes
+        env:
+          VERSION: ${{ needs.sync.outputs.version }}
+          OLD_UPSTREAM: ${{ needs.sync.outputs.previous_upstream }}
+          NEW_UPSTREAM: ${{ needs.sync.outputs.upstream }}
+          PREVIOUS_TAG: ${{ needs.sync.outputs.previous_tag }}
+          PREVIOUS_VERSION: ${{ needs.sync.outputs.previous_version }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+          python3 scripts/generate_release_notes.py \
+            --version "$VERSION" \
+            --old-upstream "$OLD_UPSTREAM" \
+            --new-upstream "$NEW_UPSTREAM" \
+            --snowball-dir .snowball-src \
+            --previous-tag "$PREVIOUS_TAG" \
+            --previous-version "$PREVIOUS_VERSION" \
+            > "${RUNNER_TEMP}/release-notes.md"
+          cat "${RUNNER_TEMP}/release-notes.md"
+
+      # gh creates the tag and the release together. GITHUB_TOKEN-created tags do not
+      # trigger publish.yml, so this run publishes the crate in the next job.
+      - name: Create GitHub Release and tag
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sync.outputs.version }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "frostem ${VERSION}" \
+            --notes-file "${RUNNER_TEMP}/release-notes.md" \
+            --target "$SHA"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: [sync, release]
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    # No GitHub Environment: the crates.io trusted publisher for daily.yml has none.
+    # No contents: write here: this job can only read the tagged tree and mint the crate token.
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Verify the checked-out tag matches the release
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          VERIFIED: ${{ needs.release.outputs.sha }}
+          VERSION: ${{ needs.sync.outputs.version }}
+        run: |
+          set -euo pipefail
+          current=$(git rev-parse HEAD)
+          if [[ "$current" != "$VERIFIED" ]]; then
+            echo "checked out $current, but the release verified $VERIFIED" >&2
+            exit 1
+          fi
+          tag_sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$tag_sha" != "$VERIFIED" ]]; then
+            echo "tag $TAG now points at $tag_sha, but $VERIFIED was released" >&2
+            exit 1
+          fi
+          crate=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          if [[ "$crate" != "$VERSION" ]]; then
+            echo "tag version $VERSION does not match crate version $crate" >&2
+            exit 1
+          fi
+
+      - name: Refuse to publish an already-published version
+        env:
+          VERSION: ${{ needs.sync.outputs.version }}
+        run: |
+          set -euo pipefail
+          if curl -fsSL -A "frostem-ci" \
+            "https://crates.io/api/v1/crates/frostem/${VERSION}" >/dev/null 2>&1; then
+            echo "frostem ${VERSION} is already published; refusing duplicate publication" >&2
+            exit 1
+          fi
+
+      # Pinned to v1.0.5. This job mints the crates.io token, so it does not follow the moving v1 branch.
+      - uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18
+        id: auth
+
+      # --no-verify: the package was already built and verified in the read-only sync
+      # job, and this checkout is bound to that tag and version above. No generated
+      # code may execute in this OIDC job.
+      - name: Publish to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --no-verify

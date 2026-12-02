@@ -50,7 +50,7 @@ this repository, not exposed as Rust API. Consumers should rely on the crate
 Example: `1.20260729.0` — facade API v1; last upstream **algorithm** change on 2026-07-29 UTC.
 
 - API breaks are detected with [`cargo-semver-checks`](https://github.com/obi1kenobi/cargo-semver-checks) and bump **major**.
-- Daily automation tracks upstream `main` and commits the resulting version bump; a release is published when a version tag is pushed.
+- Daily automation publishes whenever upstream `main` HEAD advances: it syncs, bumps the version, tags, creates a GitHub Release, and publishes through crates.io Trusted Publishing.
 - **minor** advances only when upstream `algorithms/` differs from the previous pin (stem definitions / new or removed `.sbl` files). The minor number is that commit’s UTC `YYYYMMDD`.
 - Upstream movement that does **not** touch `algorithms/` (compiler, runtime, docs, other backends, …) keeps the previous minor and bumps **patch**.
 - Tag or crates.io version collisions also bump **patch**.
@@ -87,17 +87,18 @@ commit’s UTC `YYYYMMDD` and patch is `0`; otherwise minor is kept and patch
 increments. Daily CI only adds major bumps from `cargo-semver-checks` and
 extra patch bumps for tag/crates.io collisions.
 
-CI runs a daily sync against `main` and commits the regenerated sources and the
-version bump. It does not publish. The sync job runs all upstream code (including
-snowball’s `make` and generator) with read-only repository access; a separate job
-downloads the generated files, verifies they are exactly `src/`, `Cargo.toml` and
-`upstream-pin.toml`, and only then commits and pushes them. Publishing is triggered
-by pushing a `v*` tag whose version matches `Cargo.toml`: that publishes the commit
-to crates.io (Trusted Publishing / OIDC) and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases)
+CI runs a daily sync against `main`. When the upstream pin changes, it commits the
+regenerated sources and version bump, creates a `v*` tag and [GitHub Release](https://github.com/Xuanwo/frostem/releases)
 whose notes summarize Snowball upstream commits and frostem changes since the
-previous tag. A GitHub Release refers to the tag name, so the workflow re-checks the
-tag’s commit immediately before and after creating it; this catches accidental
-drift, it is not an atomic guarantee.
+previous tag, and publishes the commit to crates.io (Trusted Publishing / OIDC).
+The sync job runs all upstream code (including snowball’s `make` and generator) with
+read-only repository access and builds/verifies the packaged crate there (`cargo package`).
+A separate job verifies that the generated files are exactly `src/`, `Cargo.toml`,
+`upstream-pin.toml` and `LICENSE-SNOWBALL`, commits and tags them. A final OIDC job
+re-checks the bound tag/version and uploads with `cargo publish --no-verify`, so
+upstream-generated code never runs with repository-write or OIDC rights. Pushing a
+`v*` tag manually uses `publish.yml`, which builds the package read-only, runs CI and
+publishes the tagged commit with `--no-verify`.
 
 ### Trusted Publishing
 
@@ -109,12 +110,16 @@ Configured for this repo as:
 cargo install cargo-trustpub
 cargo trustpub add --publisher github \
   --owner Xuanwo --repo frostem \
+  --pipeline daily.yml
+cargo trustpub add --publisher github \
+  --owner Xuanwo --repo frostem \
   --pipeline publish.yml --env release
 cargo trustpub status
 ```
 
-(`publish.yml` must match `.github/workflows/publish.yml`, and `release` must match
-the `environment` of its `publish` job.)
+(`daily.yml` has no environment. `publish.yml` must match
+`.github/workflows/publish.yml`, and `release` must match the `environment` of its
+`publish` job. crates.io allows multiple trusted publishers per crate.)
 
 After a successful CI publish, you may optionally require Trusted Publishing for all future versions:
 
