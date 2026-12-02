@@ -50,7 +50,7 @@ this repository, not exposed as Rust API. Consumers should rely on the crate
 Example: `1.20260729.0` — facade API v1; last upstream **algorithm** change on 2026-07-29 UTC.
 
 - API breaks are detected with [`cargo-semver-checks`](https://github.com/obi1kenobi/cargo-semver-checks) and bump **major**.
-- Daily automation publishes whenever upstream `main` HEAD advances.
+- Daily automation tracks upstream `main` and commits the resulting version bump; a release is published when a version tag is pushed.
 - **minor** advances only when upstream `algorithms/` differs from the previous pin (stem definitions / new or removed `.sbl` files). The minor number is that commit’s UTC `YYYYMMDD`.
 - Upstream movement that does **not** touch `algorithms/` (compiler, runtime, docs, other backends, …) keeps the previous minor and bumps **patch**.
 - Tag or crates.io version collisions also bump **patch**.

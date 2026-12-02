@@ -207,11 +207,11 @@ jobs:
 
       # A GitHub Release refers to the tag name, and the Releases API resolves it against
       # the live tag -- there is no compare-and-create here. `gh release create` would
-      # create a missing tag automatically (`--target` only steers that creation); with
-      # `--verify-tag` it aborts instead, so an absent tag is never recreated and no retag
-      # happens behind a failed release. The check immediately above rejects a tag that
-      # already moved; the check below catches one that moved during the call. This detects
-      # accidental drift, it is not an atomic guarantee.
+      # create a missing tag from the default branch; `--verify-tag` makes gh abort when the
+      # tag is absent instead. That check runs in gh before the API call, so a tag deleted
+      # in between can still be created by the API. Nothing here retags or deletes a tag:
+      # the check above rejects a tag that already moved, and the check below reports drift
+      # it can observe on readback, leaving the release in place.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,10 +225,12 @@ jobs:
             --notes-file "${RUNNER_TEMP}/release-notes.md" \
             --verify-tag
 
-      # Fails clearly instead of leaving a release pointing at a commit that was never
+      # Readback only: it reports drift and leaves the release intact. Failing here is
+      # better than reporting success for a release that points at a commit that was never
       # published. Recovery is a human decision: do not retag or delete the tag here.
       - name: Verify the release refers to the verified tag commit
         env:
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERIFIED: ${{ needs.validate.outputs.sha }}
         run: |
