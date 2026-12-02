@@ -15,7 +15,9 @@ name: Publish
 #   publish        id-token: write     crates.io trusted publishing only
 #   github-release contents: write     creates the GitHub Release for the verified tag
 #
-# The tag is the only release trigger; nothing in this repository creates tags.
+# Manual tags use this workflow. daily.yml creates its own tag with GITHUB_TOKEN;
+# GitHub does not start workflows for GITHUB_TOKEN-created events, so that tag does
+# not run this workflow.
 
 on:
   push:
