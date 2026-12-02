@@ -1,0 +1,250 @@
+name: Publish
+
+# Publishes an existing v* tag.
+#
+# Trust model: pushing a v* tag is a trusted maintainer operation, and this workflow is
+# not a defense against a hostile tag. It catches honest mistakes -- a tag that is not a
+# stable version, a tag that disagrees with Cargo.toml, a tag accidentally placed on an
+# unmerged branch. The ancestry check only says that, as of this fetch, the tagged commit
+# is reachable from origin/main. It does not audit the commit, and it assumes main is
+# protected outside this workflow.
+#
+# Jobs are split by permission so no single job both mints a crates.io token and writes
+# repository content:
+#   validate       contents: read      tag/version/ancestry checks and release notes
+#   publish        id-token: write     crates.io trusted publishing only
+#   github-release contents: write     creates the GitHub Release for the verified tag
+#
+# The tag is the only release trigger; nothing in this repository creates tags.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.tag.outputs.sha }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Records the commit this run is about. Everything downstream is bound to it.
+      - name: Resolve the verified tag commit
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "refusing non-stable tag: $TAG" >&2
+            exit 1
+          fi
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$sha" != "$HEAD_SHA" ]]; then
+            echo "tag $TAG points at $sha, but this run was triggered for $HEAD_SHA" >&2
+            echo "the tag was moved during the run; re-run on the current tag" >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "verified tag $TAG -> $sha"
+
+      - name: Require the tag to match the crate version
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          crate="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "frostem") | .version')"
+          if [ "$crate" != "$VERSION" ]; then
+            echo "tag version ${VERSION} does not match crate version ${crate}" >&2
+            exit 1
+          fi
+
+      # Scope: reachable from origin/main at validation time. See the trust-model note above.
+      - name: Require the tagged commit to be on main
+        env:
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$SHA" refs/remotes/origin/main; then
+            echo "tagged commit $SHA is not reachable from origin/main" >&2
+            exit 1
+          fi
+
+      # Runs before publishing so a notes failure stops the release while the tag can
+      # still be deleted, instead of leaving a crate version on crates.io with no
+      # GitHub Release.
+      - name: Generate release notes
+        id: notes
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          new_upstream=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)
+          if [[ -z "$new_upstream" ]]; then
+            echo "upstream-pin.toml has no commit entry" >&2
+            exit 1
+          fi
+
+          # Previous release = nearest v* tag reachable from the tagged commit's parent.
+          previous_tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${TAG}^" || true)
+          previous_version=""
+          old_upstream=""
+          if [[ -n "$previous_tag" ]]; then
+            previous_version="${previous_tag#v}"
+            old_upstream=$(git show "${previous_tag}:upstream-pin.toml" | sed -n 's/^commit = "\([^"]*\)"/\1/p')
+          fi
+
+          # Shallow clone is enough: the script fetches the single commits it needs and
+          # reads the commit list from the GitHub compare API.
+          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+
+          python3 scripts/generate_release_notes.py \
+            --version "$VERSION" \
+            --old-upstream "$old_upstream" \
+            --new-upstream "$new_upstream" \
+            --snowball-dir .snowball-src \
+            --previous-tag "$previous_tag" \
+            --previous-version "$previous_version" \
+            > "${RUNNER_TEMP}/release-notes.md"
+          cat "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Upload the release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/release-notes.md
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: [ci, validate]
+    runs-on: ubuntu-latest
+    # The environment name is part of the crates.io trusted publisher identity.
+    environment: release
+    # No contents: write here: this job can only read the tree and mint the crate token.
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      # Refuses to publish if the tag moved to another commit after validation.
+      - name: Re-check the tag still points at the verified commit
+        env:
+          TAG: ${{ github.ref_name }}
+          VERIFIED: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          current=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$current" != "$VERIFIED" ]]; then
+            echo "tag $TAG now points at $current, but $VERIFIED was verified" >&2
+            exit 1
+          fi
+
+      # Pinned to v1.0.5. This job mints the crates.io token, so it does not follow the moving v1 branch.
+      - uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18
+        id: auth
+
+      - name: Publish to crates.io
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  github-release:
+    needs: [publish, validate]
+    runs-on: ubuntu-latest
+    # Only this job can write repository content, and only a release for the verified SHA.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+
+      - uses: actions/checkout@v4
+
+      - name: Re-check the tag still points at the verified commit
+        env:
+          TAG: ${{ github.ref_name }}
+          VERIFIED: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          current=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$current" != "$VERIFIED" ]]; then
+            echo "tag $TAG now points at $current, but $VERIFIED was verified and published" >&2
+            exit 1
+          fi
+
+      # A GitHub Release refers to the tag name, and the Releases API resolves it against
+      # the live tag -- there is no compare-and-create here. `gh release create` would
+      # create a missing tag from the default branch; `--verify-tag` makes gh abort when the
+      # tag is absent instead. That check runs in gh before the API call, so a tag deleted
+      # in between can still be created by the API. Nothing here retags or deletes a tag:
+      # the check above rejects a tag that already moved, and the check below reports drift
+      # it can observe on readback, leaving the release in place.
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "frostem ${VERSION}" \
+            --notes-file "${RUNNER_TEMP}/release-notes.md" \
+            --verify-tag
+
+      # Readback only: it reports drift and leaves the release intact. Failing here is
+      # better than reporting success for a release that points at a commit that was never
+      # published. Recovery is a human decision: do not retag or delete the tag here.
+      - name: Verify the release refers to the verified tag commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERIFIED: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          release_tag=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [[ "$release_tag" != "$TAG" ]]; then
+            echo "release was created for tag '$release_tag', expected '$TAG'" >&2
+            exit 1
+          fi
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          current=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$current" != "$VERIFIED" ]]; then
+            echo "release $TAG refers to the live tag, which now points at $current, but $VERIFIED was published" >&2
+            echo "frostem was already published from $VERIFIED; do not retag or delete the tag automatically" >&2
+            exit 1
+          fi
+          echo "release $TAG verified against $VERIFIED"
