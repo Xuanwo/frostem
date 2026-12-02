@@ -1,0 +1,124 @@
+name: Publish
+
+# Publishes an existing v* tag. The tag is the only release trigger: creating one is a
+# deliberate act, and nothing in this repository creates tags automatically.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    # The environment name is part of the crates.io trusted publisher identity.
+    environment: release
+    # contents: write creates the GitHub Release for the tag; id-token: write mints the
+    # crates.io token. Both are only reachable after the checks below pass.
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Require a stable version tag
+        run: |
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "refusing non-stable tag: ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+
+      - name: Require the tag to match the crate version
+        run: |
+          version="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "frostem") | .version')"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$tag" ]; then
+            echo "tag ${tag} does not match crate version ${version}"
+            exit 1
+          fi
+
+      - name: Require the tagged commit to be on main
+        run: |
+          git fetch --no-tags --quiet origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "${GITHUB_REF_NAME}^{commit}" refs/remotes/origin/main; then
+            echo "tag ${GITHUB_REF_NAME} does not point at a commit merged to main"
+            exit 1
+          fi
+
+      # Runs before publishing so a notes failure stops the release while the tag can
+      # still be deleted, instead of leaving a crate version on crates.io without a
+      # GitHub Release.
+      - name: Generate release notes
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          new_upstream=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)
+          if [[ -z "$new_upstream" ]]; then
+            echo "upstream-pin.toml has no commit entry" >&2
+            exit 1
+          fi
+
+          # Previous release = nearest v* tag reachable from the tagged commit's parent.
+          previous_tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" || true)
+          previous_version=""
+          old_upstream=""
+          if [[ -n "$previous_tag" ]]; then
+            previous_version="${previous_tag#v}"
+            old_upstream=$(git show "${previous_tag}:upstream-pin.toml" | sed -n 's/^commit = "\([^"]*\)"/\1/p')
+          fi
+
+          # Shallow clone is enough: the script fetches the single commits it needs and
+          # reads the commit list from the GitHub compare API.
+          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+
+          python3 scripts/generate_release_notes.py \
+            --version "$version" \
+            --old-upstream "$old_upstream" \
+            --new-upstream "$new_upstream" \
+            --snowball-dir .snowball-src \
+            --previous-tag "$previous_tag" \
+            --previous-version "$previous_version" \
+            > "${RUNNER_TEMP}/release-notes.md"
+          cat "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Drop the temporary snowball checkout
+        run: rm -rf .snowball-src
+
+      # Pinned to v1.0.5. This job mints the crates.io token, so it does not follow the moving v1 branch.
+      - uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18
+        id: auth
+
+      - name: Publish to crates.io
+        run: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+      # --verify-tag keeps the tag as the sole authorization to publish: this step
+      # never creates one.
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "frostem ${GITHUB_REF_NAME#v}" \
+            --notes-file "${RUNNER_TEMP}/release-notes.md" \
+            --verify-tag

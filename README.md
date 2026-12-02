@@ -87,7 +87,12 @@ commit’s UTC `YYYYMMDD` and patch is `0`; otherwise minor is kept and patch
 increments. Daily CI only adds major bumps from `cargo-semver-checks` and
 extra patch bumps for tag/crates.io collisions.
 
-CI runs a daily sync against `main`, publishes to crates.io when the upstream commit changes (Trusted Publishing / OIDC), and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases) whose notes summarize Snowball upstream commits and frostem changes since the previous tag.
+CI runs a daily sync against `main` and commits the regenerated sources and the
+version bump. It does not publish. Publishing is triggered by pushing a `v*` tag
+whose version matches `Cargo.toml`: that publishes the commit to crates.io
+(Trusted Publishing / OIDC) and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases)
+whose notes summarize Snowball upstream commits and frostem changes since the
+previous tag.
 
 ### Trusted Publishing
 
@@ -97,11 +102,14 @@ Configured for this repo as:
 
 ```bash
 cargo install cargo-trustpub
-cargo trustpub add --publisher github --owner Xuanwo --repo frostem --pipeline daily.yml
+cargo trustpub add --publisher github \
+  --owner Xuanwo --repo frostem \
+  --pipeline publish.yml --env release
 cargo trustpub status
 ```
 
-(`daily.yml` must match `.github/workflows/daily.yml`. No GitHub Environment is used.)
+(`publish.yml` must match `.github/workflows/publish.yml`, and `release` must match
+the `environment` of its `publish` job.)
 
 After a successful CI publish, you may optionally require Trusted Publishing for all future versions:
 

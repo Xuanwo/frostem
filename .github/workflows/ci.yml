@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # Reused by .github/workflows/publish.yml so a release tag cannot publish untested code.
+  workflow_call:
 
 env:
   CARGO_TERM_COLOR: always
