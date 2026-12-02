@@ -11,9 +11,13 @@ name: Publish
 #
 # Jobs are split by permission so no single job both mints a crates.io token and writes
 # repository content:
-#   validate       contents: read      tag/version/ancestry checks and release notes
-#   publish        id-token: write     crates.io trusted publishing only
+#   validate       contents: read      tag/version/ancestry checks, release notes, package build
+#   publish        id-token: write     crates.io trusted publishing only (--no-verify)
 #   github-release contents: write     creates the GitHub Release for the verified tag
+#
+# Generated code is compiled only in the read-only `validate` job; the `publish` job
+# uploads with --no-verify, so it never runs generated code while holding an OIDC
+# token, and `github-release` runs none at all.
 #
 # Manual tags use this workflow. daily.yml creates its own tag with GITHUB_TOKEN;
 # GitHub does not start workflows for GITHUB_TOKEN-created events, so that tag does
@@ -85,6 +89,11 @@ jobs:
             echo "tag version ${VERSION} does not match crate version ${crate}" >&2
             exit 1
           fi
+
+      # Build and verify the exact package read-only; the publish job uploads the same
+      # tagged tree with --no-verify, so generated code never runs with an OIDC token.
+      - name: Verify the final package (read-only)
+        run: cargo package --allow-dirty
 
       # Scope: reachable from origin/main at validation time. See the trust-model note above.
       - name: Require the tagged commit to be on main
@@ -175,8 +184,9 @@ jobs:
       - uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18
         id: auth
 
+      # --no-verify: the package was built and verified in the read-only validate job.
       - name: Publish to crates.io
-        run: cargo publish
+        run: cargo publish --no-verify
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 

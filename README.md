@@ -92,10 +92,13 @@ regenerated sources and version bump, creates a `v*` tag and [GitHub Release](ht
 whose notes summarize Snowball upstream commits and frostem changes since the
 previous tag, and publishes the commit to crates.io (Trusted Publishing / OIDC).
 The sync job runs all upstream code (including snowball’s `make` and generator) with
-read-only repository access; a separate job verifies that the generated files are
-exactly `src/`, `Cargo.toml`, `upstream-pin.toml` and `LICENSE-SNOWBALL`, commits and
-tags them, and a final job publishes without repository write access. Pushing a `v*` tag manually
-uses `publish.yml` to run CI, publish the tagged commit and create the release.
+read-only repository access and builds/verifies the packaged crate there (`cargo package`).
+A separate job verifies that the generated files are exactly `src/`, `Cargo.toml`,
+`upstream-pin.toml` and `LICENSE-SNOWBALL`, commits and tags them. A final OIDC job
+re-checks the bound tag/version and uploads with `cargo publish --no-verify`, so
+upstream-generated code never runs with repository-write or OIDC rights. Pushing a
+`v*` tag manually uses `publish.yml`, which builds the package read-only, runs CI and
+publishes the tagged commit with `--no-verify`.
 
 ### Trusted Publishing
 

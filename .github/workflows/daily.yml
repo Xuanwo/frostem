@@ -10,12 +10,14 @@ name: daily-upstream
 # pushed by a maintainer.
 #
 # Jobs are split by permission:
-#   - sync:    contents: read   runs upstream code and decides version/no-op
+#   - sync:    contents: read   runs upstream code, decides version/no-op, builds the package
 #   - release: contents: write  applies verified generated files, commits, tags, releases
-#   - publish: id-token: write  mints the crates.io token and publishes; no repo writes
+#   - publish: id-token: write  uploads the verified package; no repo writes
 #
-# The sync job runs all upstream code (snowball make, generator, tests) without
-# repository write credentials. The release job never executes upstream build code.
+# The sync job runs all upstream code (snowball make, generator, tests, cargo package)
+# without repository write credentials, and is the only job that executes generated
+# code. The release job never executes it. The publish job re-checks the tag/version
+# and uploads with --no-verify, so generated code never runs with an OIDC token.
 # The publish job has no GitHub Environment: its crates.io trusted publisher is
 # configured for daily.yml with no environment.
 
@@ -195,6 +197,14 @@ jobs:
       - name: Test
         if: steps.changed.outputs.changed == 'true'
         run: cargo test
+
+      # Build and verify the exact package that will be released, here in the read-only
+      # job: this is the only place upstream-generated code may execute. The publish job
+      # uploads with --no-verify, so it never compiles generated code while holding an
+      # OIDC token; the release job never runs generated code at all.
+      - name: Verify the final package (read-only)
+        if: steps.changed.outputs.changed == 'true'
+        run: cargo package --allow-dirty
 
       # Fails the run instead of silently dropping output if the sync scripts ever start
       # writing outside the set that is packaged (see `include` in Cargo.toml).
@@ -432,7 +442,10 @@ jobs:
       - uses: rust-lang/crates-io-auth-action@c6f97d42243bad5fab37ca0427f495c86d5b1a18
         id: auth
 
+      # --no-verify: the package was already built and verified in the read-only sync
+      # job, and this checkout is bound to that tag and version above. No generated
+      # code may execute in this OIDC job.
       - name: Publish to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish
+        run: cargo publish --no-verify
