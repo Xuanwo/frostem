@@ -204,7 +204,14 @@ jobs:
       # OIDC token; the release job never runs generated code at all.
       - name: Verify the final package (read-only)
         if: steps.changed.outputs.changed == 'true'
-        run: cargo package --allow-dirty
+        run: |
+          set -euo pipefail
+          # The upstream checkout is scratch input for generation and version rewriting,
+          # not package content. Cargo's `include` patterns also match files under it
+          # (for example README.md), so remove it after the last step that needs it;
+          # the verified archive must match what the release tag packages.
+          rm -rf .snowball-src
+          cargo package --allow-dirty
 
       # Fails the run instead of silently dropping output if the sync scripts ever start
       # writing outside the set that is packaged (see `include` in Cargo.toml).
