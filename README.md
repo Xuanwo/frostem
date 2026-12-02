@@ -88,9 +88,12 @@ increments. Daily CI only adds major bumps from `cargo-semver-checks` and
 extra patch bumps for tag/crates.io collisions.
 
 CI runs a daily sync against `main` and commits the regenerated sources and the
-version bump. It does not publish. Publishing is triggered by pushing a `v*` tag
-whose version matches `Cargo.toml`: that publishes the commit to crates.io
-(Trusted Publishing / OIDC) and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases)
+version bump. It does not publish. The sync job runs all upstream code (including
+snowball’s `make` and generator) with read-only repository access; a separate job
+downloads the generated files, verifies they are exactly `src/`, `Cargo.toml` and
+`upstream-pin.toml`, and only then commits and pushes them. Publishing is triggered
+by pushing a `v*` tag whose version matches `Cargo.toml`: that publishes the commit
+to crates.io (Trusted Publishing / OIDC) and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases)
 whose notes summarize Snowball upstream commits and frostem changes since the
 previous tag.
 

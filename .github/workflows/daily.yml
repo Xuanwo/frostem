@@ -1,9 +1,17 @@
 name: daily-upstream
 
-# Tracks snowballstem/snowball main and commits the regenerated sources plus the
-# version bump. This workflow only prepares releases: it never creates a tag, a
-# GitHub Release, or a crates.io version. Publication is .github/workflows/publish.yml,
-# triggered by pushing a v* tag.
+# Tracks snowballstem/snowball main and commits the regenerated sources plus the version bump.
+#
+# Split so that upstream code is never run with write access to this repository:
+#   - sync:   clones upstream, runs `make` and the snowball generator, tests the result.
+#             Repository permissions are read-only, so a compromised upstream can only
+#             break its own run.
+#   - commit: never runs generated or upstream code. It downloads the generated files,
+#             checks that they are exactly the allowed set, copies them into a clean
+#             checkout, checks again, and pushes.
+#
+# Neither job creates a tag, a GitHub Release or a crates.io version. Publication is
+# .github/workflows/publish.yml, triggered by pushing a v* tag.
 
 on:
   schedule:
@@ -11,9 +19,9 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
-# contents: push sync commits to main.
+# Read-only by default; only the commit job raises it, and only for the push.
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -21,6 +29,12 @@ env:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    # Upstream code runs in this job, so it cannot write to the repository.
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.changed.outputs.changed }}
+      upstream: ${{ steps.upstream.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,8 +69,8 @@ jobs:
         id: upstream
         run: |
           sha=$(git ls-remote https://github.com/snowballstem/snowball.git refs/heads/main | awk '{print $1}')
-          if [[ -z "$sha" ]]; then
-            echo "failed to resolve upstream main" >&2
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "failed to resolve a valid upstream main commit: '$sha'" >&2
             exit 1
           fi
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
@@ -151,16 +165,115 @@ jobs:
         if: steps.changed.outputs.changed == 'true'
         run: cargo test
 
-      - name: Commit and push sync
+      # Fails the run instead of silently dropping output if the sync scripts ever start
+      # writing outside the set that publish.yml packages (see `include` in Cargo.toml).
+      - name: Verify the sync only touched generated files
         if: steps.changed.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          changed=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u )
+          if [[ -z "$changed" ]]; then
+            echo "upstream moved but the sync produced no file changes" >&2
+            exit 1
+          fi
+          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml)$' || true)
+          if [[ -n "$unexpected" ]]; then
+            echo "sync changed files outside the generated set:" >&2
+            printf '%s\n' "$unexpected" >&2
+            exit 1
+          fi
+          printf 'generated changes:\n%s\n' "$changed"
+
+      - name: Stage the generated files
+        if: steps.changed.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          generated="${RUNNER_TEMP}/generated"
+          rm -rf "$generated"
+          mkdir -p "$generated"
+          cp -a src "$generated/src"
+          cp Cargo.toml upstream-pin.toml "$generated/"
+
+      - name: Upload the generated files
+        if: steps.changed.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated
+          path: ${{ runner.temp }}/generated
+          retention-days: 1
+          if-no-files-found: error
+
+  commit:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    # Only this job may write, and it only copies previously generated files and pushes.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the generated files
+        uses: actions/download-artifact@v4
+        with:
+          name: generated
+          path: ${{ runner.temp }}/generated
+
+      # The artifact is data, not something to execute. Reject anything that is not part
+      # of the documented generated set before it can reach the working tree.
+      - name: Verify the artifact holds only generated files
+        env:
+          UPSTREAM: ${{ needs.sync.outputs.upstream }}
+        run: |
+          set -euo pipefail
+          generated="${RUNNER_TEMP}/generated"
+          if [[ ! -d "${generated}/src" || ! -f "${generated}/Cargo.toml" || ! -f "${generated}/upstream-pin.toml" ]]; then
+            echo "artifact is missing one of src/, Cargo.toml, upstream-pin.toml" >&2
+            exit 1
+          fi
+          unexpected=$(cd "$generated" && find . -mindepth 1 -maxdepth 1 \
+            ! -name src ! -name Cargo.toml ! -name upstream-pin.toml -print)
+          if [[ -n "$unexpected" ]]; then
+            echo "artifact contains entries outside the generated set:" >&2
+            printf '%s\n' "$unexpected" >&2
+            exit 1
+          fi
+          pin=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' "${generated}/upstream-pin.toml")
+          if [[ "$pin" != "$UPSTREAM" ]]; then
+            echo "artifact pin '$pin' does not match the synced upstream commit '$UPSTREAM'" >&2
+            exit 1
+          fi
+
+      - name: Apply the generated files
+        run: |
+          set -euo pipefail
+          generated="${RUNNER_TEMP}/generated"
+          rsync -a --delete "${generated}/src/" src/
+          cp "${generated}/Cargo.toml" Cargo.toml
+          cp "${generated}/upstream-pin.toml" upstream-pin.toml
+
+      - name: Verify only generated paths changed
+        run: |
+          set -euo pipefail
+          changed=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u )
+          if [[ -z "$changed" ]]; then
+            echo "artifact produced no change against main" >&2
+            exit 1
+          fi
+          unexpected=$(printf '%s\n' "$changed" | grep -vE '^(src/.*|Cargo\.toml|upstream-pin\.toml)$' || true)
+          if [[ -n "$unexpected" ]]; then
+            echo "refusing to commit paths outside the generated set:" >&2
+            printf '%s\n' "$unexpected" >&2
+            exit 1
+          fi
+
+      - name: Commit and push sync
+        env:
+          UPSTREAM: ${{ needs.sync.outputs.upstream }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No file changes after sync (unexpected if commit moved)."
-            exit 1
-          fi
-          git commit -m "chore: sync snowball ${{ steps.upstream.outputs.commit }}"
+          git add -A src Cargo.toml upstream-pin.toml
+          git commit -m "chore: sync snowball ${UPSTREAM}"
           git push
