@@ -205,15 +205,17 @@ jobs:
             exit 1
           fi
 
-      # --target pins the release to the verified commit rather than to whatever the tag
-      # resolves to. The check above is what enforces it: it requires the live tag ref to
-      # equal $VERIFIED, so the release either attaches to that tag or, if the tag was
-      # deleted in between, is recreated at the same verified commit.
+      # A GitHub Release refers to the tag name, and the Releases API resolves it against
+      # the live tag -- there is no compare-and-create here. `gh release create` would
+      # create a missing tag automatically (`--target` only steers that creation); with
+      # `--verify-tag` it aborts instead, so an absent tag is never recreated and no retag
+      # happens behind a failed release. The check immediately above rejects a tag that
+      # already moved; the check below catches one that moved during the call. This detects
+      # accidental drift, it is not an atomic guarantee.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          VERIFIED: ${{ needs.validate.outputs.sha }}
           VERSION: ${{ needs.validate.outputs.version }}
         run: |
           set -euo pipefail
@@ -221,4 +223,26 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "frostem ${VERSION}" \
             --notes-file "${RUNNER_TEMP}/release-notes.md" \
-            --target "$VERIFIED"
+            --verify-tag
+
+      # Fails clearly instead of leaving a release pointing at a commit that was never
+      # published. Recovery is a human decision: do not retag or delete the tag here.
+      - name: Verify the release refers to the verified tag commit
+        env:
+          TAG: ${{ github.ref_name }}
+          VERIFIED: ${{ needs.validate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          release_tag=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [[ "$release_tag" != "$TAG" ]]; then
+            echo "release was created for tag '$release_tag', expected '$TAG'" >&2
+            exit 1
+          fi
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          current=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [[ "$current" != "$VERIFIED" ]]; then
+            echo "release $TAG refers to the live tag, which now points at $current, but $VERIFIED was published" >&2
+            echo "frostem was already published from $VERIFIED; do not retag or delete the tag automatically" >&2
+            exit 1
+          fi
+          echo "release $TAG verified against $VERIFIED"

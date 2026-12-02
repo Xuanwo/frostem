@@ -95,7 +95,9 @@ downloads the generated files, verifies they are exactly `src/`, `Cargo.toml` an
 by pushing a `v*` tag whose version matches `Cargo.toml`: that publishes the commit
 to crates.io (Trusted Publishing / OIDC) and creates a [GitHub Release](https://github.com/Xuanwo/frostem/releases)
 whose notes summarize Snowball upstream commits and frostem changes since the
-previous tag.
+previous tag. A GitHub Release refers to the tag name, so the workflow re-checks the
+tag’s commit immediately before and after creating it; this catches accidental
+drift, it is not an atomic guarantee.
 
 ### Trusted Publishing
 
