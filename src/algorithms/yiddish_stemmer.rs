@@ -12,68 +12,98 @@ use snowball::Among;
 struct Context {
 }
 
-static A_0: &'static [Among<Context>; 8] = &[
-    Among("\u{5D5}\u{5D5}", -1, 1, None),
-    Among("\u{5D5}\u{5D9}", -1, 2, None),
-    Among("\u{5D9}\u{5D9}", -1, 3, None),
-    Among("\u{5DA}", -1, 4, None),
-    Among("\u{5DD}", -1, 5, None),
-    Among("\u{5DF}", -1, 6, None),
-    Among("\u{5E3}", -1, 7, None),
-    Among("\u{5E5}", -1, 8, None),
+static A_0: &'static [Among<Context>; 26] = &[
+    Among("\u{5B0}", -1, 12, None),
+    Among("\u{5B1}", -1, 12, None),
+    Among("\u{5B2}", -1, 12, None),
+    Among("\u{5B3}", -1, 12, None),
+    Among("\u{5B4}", -1, 12, None),
+    Among("\u{5B5}", -1, 12, None),
+    Among("\u{5B6}", -1, 12, None),
+    Among("\u{5B7}", -1, 12, None),
+    Among("\u{5B8}", -1, 12, None),
+    Among("\u{5B9}", -1, 12, None),
+    Among("\u{5BB}", -1, 12, None),
+    Among("\u{5BC}", -1, 12, None),
+    Among("\u{5BF}", -1, 12, None),
+    Among("\u{5C1}", -1, 12, None),
+    Among("\u{5C2}", -1, 12, None),
+    Among("\u{5D5}\u{5D5}", -1, 2, None),
+    Among("\u{5D5}\u{5D5}\u{5BC}", 15, 1, None),
+    Among("\u{5D5}\u{5D9}", -1, 4, None),
+    Among("\u{5D5}\u{5D9}\u{5B4}", 17, 3, None),
+    Among("\u{5D9}\u{5D9}", -1, 6, None),
+    Among("\u{5D9}\u{5D9}\u{5B4}", 19, 5, None),
+    Among("\u{5DA}", -1, 7, None),
+    Among("\u{5DD}", -1, 8, None),
+    Among("\u{5DF}", -1, 9, None),
+    Among("\u{5E3}", -1, 10, None),
+    Among("\u{5E5}", -1, 11, None),
 ];
 
 static A_1: &'static [Among<Context>; 40] = &[
-    Among("\u{5D0}\u{5D3}\u{5D5}\u{5E8}\u{5DB}", -1, 1, None),
-    Among("\u{5D0}\u{5D4}\u{5D9}\u{5E0}", -1, 1, None),
-    Among("\u{5D0}\u{5D4}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5D0}\u{5D4}\u{5F2}\u{5DE}", -1, 1, None),
-    Among("\u{5D0}\u{5D5}\u{5DE}", -1, 1, None),
-    Among("\u{5D0}\u{5D5}\u{5E0}\u{5D8}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5D0}\u{5D9}\u{5D1}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5D0}\u{5E0}", -1, 1, None),
-    Among("\u{5D0}\u{5E0}\u{5D8}", 7, 1, None),
-    Among("\u{5D0}\u{5E0}\u{5D8}\u{5E7}\u{5E2}\u{5D2}\u{5E0}", 8, 1, None),
-    Among("\u{5D0}\u{5E0}\u{5D9}\u{5D3}\u{5E2}\u{5E8}", 7, 1, None),
-    Among("\u{5D0}\u{5E4}", -1, 1, None),
-    Among("\u{5D0}\u{5E4}\u{5D9}\u{5E8}", 11, 1, None),
-    Among("\u{5D0}\u{5E7}\u{5E2}\u{5D2}\u{5E0}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5D0}\u{5E4}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5D5}\u{5DE}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5D5}\u{5E0}\u{5D8}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5D9}\u{5D1}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5F1}\u{5E1}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5F1}\u{5E4}", -1, 1, None),
-    Among("\u{5D0}\u{5E8}\u{5F2}\u{5E0}", -1, 1, None),
-    Among("\u{5D0}\u{5F0}\u{5E2}\u{5E7}", -1, 1, None),
-    Among("\u{5D0}\u{5F1}\u{5E1}", -1, 1, None),
-    Among("\u{5D0}\u{5F1}\u{5E4}", -1, 1, None),
-    Among("\u{5D0}\u{5F2}\u{5E0}", -1, 1, None),
-    Among("\u{5D1}\u{5D0}", -1, 1, None),
-    Among("\u{5D1}\u{5F2}", -1, 1, None),
-    Among("\u{5D3}\u{5D5}\u{5E8}\u{5DB}", -1, 1, None),
-    Among("\u{5D3}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5DE}\u{5D9}\u{5D8}", -1, 1, None),
-    Among("\u{5E0}\u{5D0}\u{5DB}", -1, 1, None),
-    Among("\u{5E4}\u{5D0}\u{5E8}", -1, 1, None),
-    Among("\u{5E4}\u{5D0}\u{5E8}\u{5D1}\u{5F2}", 31, 1, None),
-    Among("\u{5E4}\u{5D0}\u{5E8}\u{5F1}\u{5E1}", 31, 1, None),
-    Among("\u{5E4}\u{5D5}\u{5E0}\u{5D0}\u{5E0}\u{5D3}\u{5E2}\u{5E8}", -1, 1, None),
-    Among("\u{5E6}\u{5D5}", -1, 1, None),
-    Among("\u{5E6}\u{5D5}\u{5D6}\u{5D0}\u{5DE}\u{5E2}\u{5E0}", 35, 1, None),
-    Among("\u{5E6}\u{5D5}\u{5E0}\u{5F1}\u{5E4}", 35, 1, None),
-    Among("\u{5E6}\u{5D5}\u{5E8}\u{5D9}\u{5E7}", 35, 1, None),
-    Among("\u{5E6}\u{5E2}", -1, 1, None),
+    Among("\u{5D0}\u{5D3}\u{5D5}\u{5E8}\u{5DB}", -1, -1, None),
+    Among("\u{5D0}\u{5D4}\u{5D9}\u{5E0}", -1, -1, None),
+    Among("\u{5D0}\u{5D4}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5D0}\u{5D4}\u{5F2}\u{5DE}", -1, -1, None),
+    Among("\u{5D0}\u{5D5}\u{5DE}", -1, -1, None),
+    Among("\u{5D0}\u{5D5}\u{5E0}\u{5D8}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5D0}\u{5D9}\u{5D1}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5D0}\u{5E0}", -1, -1, None),
+    Among("\u{5D0}\u{5E0}\u{5D8}", 7, -1, None),
+    Among("\u{5D0}\u{5E0}\u{5D8}\u{5E7}\u{5E2}\u{5D2}\u{5E0}", 8, -1, None),
+    Among("\u{5D0}\u{5E0}\u{5D9}\u{5D3}\u{5E2}\u{5E8}", 7, -1, None),
+    Among("\u{5D0}\u{5E4}", -1, -1, None),
+    Among("\u{5D0}\u{5E4}\u{5D9}\u{5E8}", 11, -1, None),
+    Among("\u{5D0}\u{5E7}\u{5E2}\u{5D2}\u{5E0}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5D0}\u{5E4}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5D5}\u{5DE}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5D5}\u{5E0}\u{5D8}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5D9}\u{5D1}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5F1}\u{5E1}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5F1}\u{5E4}", -1, -1, None),
+    Among("\u{5D0}\u{5E8}\u{5F2}\u{5E0}", -1, -1, None),
+    Among("\u{5D0}\u{5F0}\u{5E2}\u{5E7}", -1, -1, None),
+    Among("\u{5D0}\u{5F1}\u{5E1}", -1, -1, None),
+    Among("\u{5D0}\u{5F1}\u{5E4}", -1, -1, None),
+    Among("\u{5D0}\u{5F2}\u{5E0}", -1, -1, None),
+    Among("\u{5D1}\u{5D0}", -1, -1, None),
+    Among("\u{5D1}\u{5F2}", -1, -1, None),
+    Among("\u{5D3}\u{5D5}\u{5E8}\u{5DB}", -1, -1, None),
+    Among("\u{5D3}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5DE}\u{5D9}\u{5D8}", -1, -1, None),
+    Among("\u{5E0}\u{5D0}\u{5DB}", -1, -1, None),
+    Among("\u{5E4}\u{5D0}\u{5E8}", -1, -1, None),
+    Among("\u{5E4}\u{5D0}\u{5E8}\u{5D1}\u{5F2}", 31, -1, None),
+    Among("\u{5E4}\u{5D0}\u{5E8}\u{5F1}\u{5E1}", 31, -1, None),
+    Among("\u{5E4}\u{5D5}\u{5E0}\u{5D0}\u{5E0}\u{5D3}\u{5E2}\u{5E8}", -1, -1, None),
+    Among("\u{5E6}\u{5D5}", -1, -1, None),
+    Among("\u{5E6}\u{5D5}\u{5D6}\u{5D0}\u{5DE}\u{5E2}\u{5E0}", 35, -1, None),
+    Among("\u{5E6}\u{5D5}\u{5E0}\u{5F1}\u{5E4}", 35, -1, None),
+    Among("\u{5E6}\u{5D5}\u{5E8}\u{5D9}\u{5E7}", 35, -1, None),
+    Among("\u{5E6}\u{5E2}", -1, -1, None),
 ];
 
-static A_2: &'static [Among<Context>; 4] = &[
+static A_2: &'static [Among<Context>; 3] = &[
+    Among("\u{5D2}\u{5E0}", -1, -1, None),
+    Among("\u{5E7}\u{5D8}", -1, -1, None),
+    Among("\u{5E7}\u{5E0}", -1, -1, None),
+];
+
+static A_3: &'static [Among<Context>; 3] = &[
+    Among("\u{5D2}\u{5E2}", -1, 2, None),
+    Among("\u{5D2}\u{5E2}\u{5D1}\u{5E0}", 0, 1, None),
+    Among("\u{5E6}\u{5D5}", -1, 3, None),
+];
+
+static A_4: &'static [Among<Context>; 4] = &[
     Among("\u{5D3}\u{5D6}\u{5E9}", -1, -1, None),
     Among("\u{5E9}\u{5D8}\u{5E8}", -1, -1, None),
     Among("\u{5E9}\u{5D8}\u{5E9}", -1, -1, None),
     Among("\u{5E9}\u{5E4}\u{5E8}", -1, -1, None),
 ];
 
-static A_3: &'static [Among<Context>; 26] = &[
+static A_5: &'static [Among<Context>; 26] = &[
     Among("\u{5E7}\u{5DC}\u{5D9}\u{5D1}", -1, 9, None),
     Among("\u{5E8}\u{5D9}\u{5D1}", -1, 10, None),
     Among("\u{5D8}\u{5E8}\u{5D9}\u{5D1}", 1, 7, None),
@@ -102,7 +132,7 @@ static A_3: &'static [Among<Context>; 26] = &[
     Among("\u{5F0}\u{5D5}\u{5D8}\u{5E9}", -1, 17, None),
 ];
 
-static A_4: &'static [Among<Context>; 79] = &[
+static A_6: &'static [Among<Context>; 79] = &[
     Among("\u{5D5}\u{5E0}\u{5D2}", -1, 1, None),
     Among("\u{5E1}\u{5D8}\u{5D5}", -1, 1, None),
     Among("\u{5D8}", -1, 1, None),
@@ -184,7 +214,7 @@ static A_4: &'static [Among<Context>; 79] = &[
     Among("\u{5D5}\u{5EA}", -1, 32, None),
 ];
 
-static A_5: &'static [Among<Context>; 6] = &[
+static A_7: &'static [Among<Context>; 6] = &[
     Among("\u{5D5}\u{5E0}\u{5D2}", -1, 1, None),
     Among("\u{5E9}\u{5D0}\u{5E4}\u{5D8}", -1, 1, None),
     Among("\u{5D4}\u{5F2}\u{5D8}", -1, 1, None),
@@ -193,7 +223,7 @@ static A_5: &'static [Among<Context>; 6] = &[
     Among("\u{5DC}", -1, 2, None),
 ];
 
-static A_6: &'static [Among<Context>; 9] = &[
+static A_8: &'static [Among<Context>; 9] = &[
     Among("\u{5D9}\u{5D2}", -1, 1, None),
     Among("\u{5D9}\u{5E7}", -1, 1, None),
     Among("\u{5D3}\u{5D9}\u{5E7}", 1, 1, None),
@@ -205,11 +235,9 @@ static A_6: &'static [Among<Context>; 9] = &[
     Among("\u{5D9}\u{5E9}", -1, 1, None),
 ];
 
-static G_niked: &'static [u8; 3] = &[255, 155, 6];
-
 static G_vowel: &'static [u8; 5] = &[33, 2, 4, 0, 6];
 
-static G_consonant: &'static [u8; 4] = &[239, 254, 253, 131];
+static G_consonant: &'static [u8; 4] = &[239, 172, 233, 131];
 
 pub fn stem(env: &mut SnowballEnv) -> bool {
     let mut context = &mut Context {
@@ -234,50 +262,43 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             env.ket = env.cursor;
                             match among_var {
                                 1 => {
-                                    'lab6: loop {
-                                        if !env.eq_s(&"\u{5BC}") {
-                                            break 'lab6;
-                                        }
-                                        break 'lab5;
-                                    }
-                                    env.slice_from("\u{5F0}");
+                                    env.slice_from("\u{5D5}\u{5D5}");
                                 }
                                 2 => {
-                                    'lab7: loop {
-                                        if !env.eq_s(&"\u{5B4}") {
-                                            break 'lab7;
-                                        }
-                                        break 'lab5;
-                                    }
-                                    env.slice_from("\u{5F1}");
+                                    env.slice_from("\u{5F0}");
                                 }
                                 3 => {
-                                    'lab8: loop {
-                                        if !env.eq_s(&"\u{5B4}") {
-                                            break 'lab8;
-                                        }
-                                        break 'lab5;
-                                    }
-                                    env.slice_from("\u{5F2}");
+                                    env.slice_from("\u{5D5}\u{5D9}");
                                 }
                                 4 => {
-                                    env.slice_from("\u{5DB}");
+                                    env.slice_from("\u{5F1}");
                                 }
                                 5 => {
-                                    env.slice_from("\u{5DE}");
+                                    env.slice_from("\u{5D9}\u{5D9}");
                                 }
                                 6 => {
-                                    env.slice_from("\u{5E0}");
+                                    env.slice_from("\u{5F2}");
                                 }
                                 7 => {
-                                    env.slice_from("\u{5E4}");
+                                    env.slice_from("\u{5DB}");
                                 }
                                 8 => {
+                                    env.slice_from("\u{5DE}");
+                                }
+                                9 => {
+                                    env.slice_from("\u{5E0}");
+                                }
+                                10 => {
+                                    env.slice_from("\u{5E4}");
+                                }
+                                11 => {
                                     env.slice_from("\u{5E6}");
+                                }
+                                12 => {
+                                    env.slice_del();
                                 }
                                 _ => ()
                             }
-                            env.cursor = v_3;
                             break 'golab4;
                         }
                         env.cursor = v_3;
@@ -294,227 +315,180 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             break 'lab1;
         }
         env.cursor = v_1;
-        let v_4 = env.cursor;
-        'lab9: loop {
-            'replab10: loop{
-                let v_5 = env.cursor;
-                'lab11: for _ in 0..1 {
-                    'golab12: loop {
-                        let v_6 = env.cursor;
-                        'lab13: loop {
-                            env.bra = env.cursor;
-                            if !env.in_grouping(G_niked, 1456, 1474) {
-                                break 'lab13;
-                            }
-                            env.ket = env.cursor;
-                            env.slice_del();
-                            env.cursor = v_6;
-                            break 'golab12;
-                        }
-                        env.cursor = v_6;
-                        if env.cursor >= env.limit {
-                            break 'lab11;
-                        }
-                        env.next_char();
-                    }
-                    continue 'replab10;
-                }
-                env.cursor = v_5;
-                break 'replab10;
-            }
-            break 'lab9;
-        }
-        env.cursor = v_4;
         break 'lab0;
     }
-    let v_7 = env.cursor;
-    'lab14: loop {
+    let v_4 = env.cursor;
+    'lab6: loop {
         i_p1 = env.limit;
-        let v_8 = env.cursor;
-        'lab15: loop {
+        let v_5 = env.cursor;
+        'lab7: loop {
             env.bra = env.cursor;
             if !env.eq_s(&"\u{5D2}\u{5E2}") {
-                env.cursor = v_8;
-                break 'lab15;
+                env.cursor = v_5;
+                break 'lab7;
             }
             env.ket = env.cursor;
-            let v_9 = env.cursor;
-            'lab16: loop {
-                'lab17: loop {
-                    'lab18: loop {
+            let v_6 = env.cursor;
+            'lab8: loop {
+                'lab9: loop {
+                    'lab10: loop {
                         if !env.eq_s(&"\u{5DC}\u{5D8}") {
-                            break 'lab18;
+                            break 'lab10;
                         }
-                        break 'lab17;
+                        break 'lab9;
                     }
-                    'lab19: loop {
+                    'lab11: loop {
                         if !env.eq_s(&"\u{5D1}\u{5E0}") {
-                            break 'lab19;
+                            break 'lab11;
                         }
-                        break 'lab17;
+                        break 'lab9;
                     }
                     if env.cursor < env.limit {
-                        break 'lab16;
+                        break 'lab8;
                     }
-                    break 'lab17;
+                    break 'lab9;
                 }
-                env.cursor = v_8;
-                break 'lab15;
+                env.cursor = v_5;
+                break 'lab7;
             }
-            env.cursor = v_9;
+            env.cursor = v_6;
             env.slice_from("GE");
-            break 'lab15;
+            break 'lab7;
         }
-        let v_10 = env.cursor;
-        'lab20: loop {
+        let v_7 = env.cursor;
+        'lab12: loop {
             if env.find_among(A_1, context) == 0 {
-                env.cursor = v_10;
-                break 'lab20;
+                env.cursor = v_7;
+                break 'lab12;
             }
-            'lab21: loop {
-                let v_11 = env.cursor;
-                'lab22: loop {
-                    let v_12 = env.cursor;
-                    'lab23: loop {
-                        'lab24: loop {
-                            if !env.eq_s(&"\u{5E6}\u{5D5}\u{5D2}\u{5E0}") {
-                                break 'lab24;
-                            }
-                            break 'lab23;
-                        }
-                        'lab25: loop {
-                            if !env.eq_s(&"\u{5E6}\u{5D5}\u{5E7}\u{5D8}") {
-                                break 'lab25;
-                            }
-                            break 'lab23;
-                        }
-                        if !env.eq_s(&"\u{5E6}\u{5D5}\u{5E7}\u{5E0}") {
-                            break 'lab22;
-                        }
-                        break 'lab23;
-                    }
-                    if env.cursor < env.limit {
-                        break 'lab22;
-                    }
-                    env.cursor = v_12;
-                    break 'lab21;
-                }
-                env.cursor = v_11;
-                'lab26: loop {
-                    let v_13 = env.cursor;
-                    if !env.eq_s(&"\u{5D2}\u{5E2}\u{5D1}\u{5E0}") {
-                        break 'lab26;
-                    }
-                    env.cursor = v_13;
-                    break 'lab21;
-                }
-                env.cursor = v_11;
-                'lab27: loop {
-                    env.bra = env.cursor;
-                    if !env.eq_s(&"\u{5D2}\u{5E2}") {
-                        break 'lab27;
-                    }
-                    env.ket = env.cursor;
-                    env.slice_from("GE");
-                    break 'lab21;
-                }
-                env.cursor = v_11;
-                env.bra = env.cursor;
-                if !env.eq_s(&"\u{5E6}\u{5D5}") {
-                    env.cursor = v_10;
-                    break 'lab20;
-                }
-                env.ket = env.cursor;
-                env.slice_from("TSU");
-                break 'lab21;
-            }
-            break 'lab20;
-        }
-        let v_14 = env.cursor;
-        if !env.hop(3) {
-            break 'lab14;
-        }
-        i_x = env.cursor;
-        env.cursor = v_14;
-        let v_15 = env.cursor;
-        'lab28: loop {
-            if (env.cursor + 5 >= env.limit || (env.current.as_bytes()[(env.cursor + 5) as usize] as u8 != 169 as u8 && env.current.as_bytes()[(env.cursor + 5) as usize] as u8 != 168 as u8)) {
-                env.cursor = v_15;
-                break 'lab28;
+            env.bra = env.cursor;
+            if (env.cursor + 3 >= env.limit || (env.current.as_bytes()[(env.cursor + 3) as usize] as u8 != 162 as u8 && env.current.as_bytes()[(env.cursor + 3) as usize] as u8 != 149 as u8)) {
+                env.cursor = v_7;
+                break 'lab12;
             }
 
-            if env.find_among(A_2, context) == 0 {
-                env.cursor = v_15;
-                break 'lab28;
+            among_var = env.find_among(A_3, context);
+            if among_var == 0 {
+                env.cursor = v_7;
+                break 'lab12;
             }
-            break 'lab28;
+            env.ket = env.cursor;
+            match among_var {
+                1 => {
+                    env.cursor = v_7;
+                    break 'lab12;
+                }
+                2 => {
+                    env.slice_from("GE");
+                }
+                3 => {
+                    let v_8 = env.cursor;
+                    'lab13: loop {
+                        if (env.cursor + 3 >= env.limit || (env.current.as_bytes()[(env.cursor + 3) as usize] as u8 != 160 as u8 && env.current.as_bytes()[(env.cursor + 3) as usize] as u8 != 152 as u8)) {
+                            break 'lab13;
+                        }
+
+                        if env.find_among(A_2, context) == 0 {
+                            break 'lab13;
+                        }
+                        if env.cursor < env.limit {
+                            break 'lab13;
+                        }
+                        env.cursor = v_7;
+                        break 'lab12;
+                    }
+                    env.cursor = v_8;
+                    env.slice_from("TSU");
+                }
+                _ => ()
+            }
+            break 'lab12;
         }
-        let v_16 = env.cursor;
-        'lab29: loop {
+        let v_9 = env.cursor;
+        if !env.hop(3) {
+            break 'lab6;
+        }
+        i_x = env.cursor;
+        env.cursor = v_9;
+        let v_10 = env.cursor;
+        'lab14: loop {
+            if (env.cursor + 5 >= env.limit || (env.current.as_bytes()[(env.cursor + 5) as usize] as u8 != 169 as u8 && env.current.as_bytes()[(env.cursor + 5) as usize] as u8 != 168 as u8)) {
+                env.cursor = v_10;
+                break 'lab14;
+            }
+
+            if env.find_among(A_4, context) == 0 {
+                env.cursor = v_10;
+                break 'lab14;
+            }
+            break 'lab14;
+        }
+        let v_11 = env.cursor;
+        'lab15: loop {
             if !env.in_grouping(G_consonant, 1489, 1520) {
-                break 'lab29;
+                break 'lab15;
             }
             if !env.in_grouping(G_consonant, 1489, 1520) {
-                break 'lab29;
+                break 'lab15;
             }
             if !env.in_grouping(G_consonant, 1489, 1520) {
-                break 'lab29;
+                break 'lab15;
             }
             i_p1 = env.cursor;
-            break 'lab14;
+            break 'lab6;
         }
-        env.cursor = v_16;
+        env.cursor = v_11;
         if !env.go_out_grouping(G_vowel, 1488, 1522) {
-            break 'lab14;
+            break 'lab6;
         }
         env.next_char();
         if !env.go_in_grouping(G_vowel, 1488, 1522) {
-            break 'lab14;
+            break 'lab6;
         }
         i_p1 = env.cursor;
-        'lab30: loop {
+        'lab16: loop {
             if i_p1 >= i_x {
-                break 'lab30;
+                break 'lab16;
             }
             i_p1 = i_x;
-            break 'lab30;
+            break 'lab16;
         }
-        break 'lab14;
+        break 'lab6;
     }
-    env.cursor = v_7;
+    env.cursor = v_4;
     env.limit_backward = env.cursor;
     env.cursor = env.limit;
-    'lab31: loop {
-        let v_17 = env.limit - env.cursor;
-        'lab32: loop {
+    'lab17: loop {
+        let v_12 = env.limit - env.cursor;
+        'lab18: loop {
             env.ket = env.cursor;
-            among_var = env.find_among_b(A_4, context);
+            among_var = env.find_among_b(A_6, context);
             if among_var == 0 {
-                break 'lab32;
+                break 'lab18;
             }
             env.bra = env.cursor;
             match among_var {
                 1 => {
                     if i_p1 > env.cursor {
-                        break 'lab32;
+                        break 'lab18;
                     }
                     env.slice_del();
                 }
                 2 => {
                     if i_p1 > env.cursor {
-                        break 'lab32;
+                        break 'lab18;
                     }
                     env.slice_from("\u{5D9}\u{5E2}");
                 }
                 3 => {
                     if i_p1 > env.cursor {
-                        break 'lab32;
+                        break 'lab18;
                     }
                     env.slice_del();
                     env.ket = env.cursor;
-                    among_var = env.find_among_b(A_3, context);
+                    among_var = env.find_among_b(A_5, context);
                     if among_var == 0 {
-                        break 'lab32;
+                        break 'lab18;
                     }
                     env.bra = env.cursor;
                     match among_var {
@@ -600,30 +574,30 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     }
                 }
                 4 => {
-                    'lab33: loop {
-                        let v_18 = env.limit - env.cursor;
-                        'lab34: loop {
+                    'lab19: loop {
+                        let v_13 = env.limit - env.cursor;
+                        'lab20: loop {
                             if i_p1 > env.cursor {
-                                break 'lab34;
+                                break 'lab20;
                             }
                             env.slice_del();
-                            break 'lab33;
+                            break 'lab19;
                         }
-                        env.cursor = env.limit - v_18;
+                        env.cursor = env.limit - v_13;
                         env.slice_from("\u{5D8}");
-                        break 'lab33;
+                        break 'lab19;
                     }
                     env.ket = env.cursor;
                     if !env.eq_s_b(&"\u{5D1}\u{5E8}\u{5D0}\u{5DB}") {
-                        break 'lab32;
+                        break 'lab18;
                     }
-                    let v_19 = env.limit - env.cursor;
-                    'lab35: loop {
+                    let v_14 = env.limit - env.cursor;
+                    'lab21: loop {
                         if !env.eq_s_b(&"\u{5D2}\u{5E2}") {
-                            env.cursor = env.limit - v_19;
-                            break 'lab35;
+                            env.cursor = env.limit - v_14;
+                            break 'lab21;
                         }
-                        break 'lab35;
+                        break 'lab21;
                     }
                     env.bra = env.cursor;
                     env.slice_from("\u{5D1}\u{5E8}\u{5E2}\u{5E0}\u{5D2}");
@@ -711,144 +685,144 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 }
                 32 => {
                     if i_p1 > env.cursor {
-                        break 'lab32;
+                        break 'lab18;
                     }
                     env.slice_from("\u{5D4}");
                 }
                 33 => {
-                    'lab36: loop {
-                        let v_20 = env.limit - env.cursor;
-                        'lab37: loop {
-                            'lab38: loop {
-                                'lab39: loop {
+                    'lab22: loop {
+                        let v_15 = env.limit - env.cursor;
+                        'lab23: loop {
+                            'lab24: loop {
+                                'lab25: loop {
                                     if !env.eq_s_b(&"\u{5D2}") {
-                                        break 'lab39;
+                                        break 'lab25;
                                     }
-                                    break 'lab38;
+                                    break 'lab24;
                                 }
                                 if !env.eq_s_b(&"\u{5E9}") {
-                                    break 'lab37;
+                                    break 'lab23;
                                 }
-                                break 'lab38;
+                                break 'lab24;
                             }
-                            let v_21 = env.limit - env.cursor;
-                            'lab40: loop {
+                            let v_16 = env.limit - env.cursor;
+                            'lab26: loop {
                                 if i_p1 > (env.cursor + 6) {
-                                    env.cursor = env.limit - v_21;
-                                    break 'lab40;
+                                    env.cursor = env.limit - v_16;
+                                    break 'lab26;
                                 }
                                 env.slice_from("\u{5D9}\u{5E1}");
-                                break 'lab40;
+                                break 'lab26;
                             }
-                            break 'lab36;
+                            break 'lab22;
                         }
-                        env.cursor = env.limit - v_20;
+                        env.cursor = env.limit - v_15;
                         if i_p1 > env.cursor {
-                            break 'lab32;
+                            break 'lab18;
                         }
                         env.slice_del();
-                        break 'lab36;
+                        break 'lab22;
                     }
                 }
                 _ => ()
             }
-            break 'lab32;
+            break 'lab18;
         }
-        env.cursor = env.limit - v_17;
-        let v_22 = env.limit - env.cursor;
-        'lab41: loop {
+        env.cursor = env.limit - v_12;
+        let v_17 = env.limit - env.cursor;
+        'lab27: loop {
             env.ket = env.cursor;
             if (env.cursor - 1 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 >> 5 != 4 as u8 || ((285474816 as i32 >> (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 & 0x1f)) & 1) == 0) {
-                break 'lab41;
+                break 'lab27;
             }
 
-            among_var = env.find_among_b(A_5, context);
+            among_var = env.find_among_b(A_7, context);
             if among_var == 0 {
-                break 'lab41;
+                break 'lab27;
             }
             env.bra = env.cursor;
             match among_var {
                 1 => {
                     if i_p1 > env.cursor {
-                        break 'lab41;
+                        break 'lab27;
                     }
                     env.slice_del();
                 }
                 2 => {
                     if i_p1 > env.cursor {
-                        break 'lab41;
+                        break 'lab27;
                     }
                     if !env.in_grouping_b(G_consonant, 1489, 1520) {
-                        break 'lab41;
+                        break 'lab27;
                     }
                     env.slice_del();
                 }
                 _ => ()
             }
-            break 'lab41;
+            break 'lab27;
         }
-        env.cursor = env.limit - v_22;
-        let v_23 = env.limit - env.cursor;
-        'lab42: loop {
+        env.cursor = env.limit - v_17;
+        let v_18 = env.limit - env.cursor;
+        'lab28: loop {
             env.ket = env.cursor;
-            among_var = env.find_among_b(A_6, context);
+            among_var = env.find_among_b(A_8, context);
             if among_var == 0 {
-                break 'lab42;
+                break 'lab28;
             }
             env.bra = env.cursor;
             match among_var {
                 1 => {
                     if i_p1 > env.cursor {
-                        break 'lab42;
+                        break 'lab28;
                     }
                     env.slice_del();
                 }
                 _ => ()
             }
-            break 'lab42;
+            break 'lab28;
         }
-        env.cursor = env.limit - v_23;
-        let v_24 = env.limit - env.cursor;
-        'lab43: loop {
-            'replab44: loop{
-                let v_25 = env.limit - env.cursor;
-                'lab45: for _ in 0..1 {
-                    'golab46: loop {
-                        let v_26 = env.limit - env.cursor;
-                        'lab47: loop {
+        env.cursor = env.limit - v_18;
+        let v_19 = env.limit - env.cursor;
+        'lab29: loop {
+            'replab30: loop{
+                let v_20 = env.limit - env.cursor;
+                'lab31: for _ in 0..1 {
+                    'golab32: loop {
+                        let v_21 = env.limit - env.cursor;
+                        'lab33: loop {
                             env.ket = env.cursor;
-                            'lab48: loop {
-                                'lab49: loop {
+                            'lab34: loop {
+                                'lab35: loop {
                                     if !env.eq_s_b(&"GE") {
-                                        break 'lab49;
+                                        break 'lab35;
                                     }
-                                    break 'lab48;
+                                    break 'lab34;
                                 }
                                 if !env.eq_s_b(&"TSU") {
-                                    break 'lab47;
+                                    break 'lab33;
                                 }
-                                break 'lab48;
+                                break 'lab34;
                             }
                             env.bra = env.cursor;
                             env.slice_del();
-                            env.cursor = env.limit - v_26;
-                            break 'golab46;
+                            env.cursor = env.limit - v_21;
+                            break 'golab32;
                         }
-                        env.cursor = env.limit - v_26;
+                        env.cursor = env.limit - v_21;
                         if env.cursor <= env.limit_backward {
-                            break 'lab45;
+                            break 'lab31;
                         }
                         env.previous_char();
                     }
-                    continue 'replab44;
+                    continue 'replab30;
                 }
-                env.cursor = env.limit - v_25;
-                break 'replab44;
+                env.cursor = env.limit - v_20;
+                break 'replab30;
             }
-            break 'lab43;
+            break 'lab29;
         }
-        env.cursor = env.limit - v_24;
-        break 'lab31;
+        env.cursor = env.limit - v_19;
+        break 'lab17;
     }
     env.cursor = env.limit_backward;
     return true
