@@ -89,7 +89,7 @@ static A_5: &'static [Among<Context>; 22] = &[
     Among("\u{6AF}\u{627}\u{646}", 3, 1, None),
     Among("\u{627}\u{646}\u{647}", -1, 1, None),
     Among("\u{6AF}\u{627}\u{647}", -1, 1, None),
-    Among("\u{627}\u{646}\u{6CC}", -1, 1, None),
+    Among("\u{627}\u{646}\u{6CC}", -1, 2, None),
     Among("\u{6CC}\u{6CC}", -1, 1, None),
     Among("\u{647}\u{627}\u{6CC}", -1, 1, None),
     Among("\u{6AF}\u{6CC}", -1, 1, None),
@@ -100,7 +100,7 @@ static A_5: &'static [Among<Context>; 22] = &[
     Among("\u{645}\u{646}\u{62F}", -1, 1, None),
     Among("\u{648}\u{627}\u{631}", -1, 1, None),
     Among("\u{6AF}\u{627}\u{631}", -1, 1, None),
-    Among("\u{62A}\u{631}", -1, 2, None),
+    Among("\u{62A}\u{631}", -1, 3, None),
     Among("\u{627}\u{634}", -1, 1, None),
 ];
 
@@ -115,22 +115,19 @@ static A_6: &'static [Among<Context>; 8] = &[
     Among("\u{627}\u{633}", -1, 1, None),
 ];
 
-static A_7: &'static [Among<Context>; 15] = &[
+static A_7: &'static [Among<Context>; 12] = &[
     Among("\u{645}", -1, 1, None),
     Among("\u{6CC}\u{645}", 0, 1, None),
-    Among("\u{631}\u{641}\u{62A}\u{6CC}\u{645}", 1, 2, None),
     Among("\u{627}\u{645}", 0, 1, None),
     Among("\u{631}\u{641}\u{62A}\u{645}", 0, 2, None),
     Among("\u{627}\u{646}", -1, 3, None),
     Among("\u{62A}\u{647}", -1, 5, None),
     Among("\u{62F}\u{647}", -1, 4, None),
-    Among("\u{646}\u{62F}\u{647}", 7, 3, None),
+    Among("\u{646}\u{62F}\u{647}", 6, 3, None),
     Among("\u{631}\u{641}\u{62A}\u{6CC}", -1, 2, None),
     Among("\u{62F}", -1, 1, None),
-    Among("\u{627}\u{646}\u{62F}", 10, 1, None),
-    Among("\u{631}\u{641}\u{62A}\u{627}\u{646}\u{62F}", 11, 2, None),
-    Among("\u{6CC}\u{62F}", 10, 1, None),
-    Among("\u{631}\u{641}\u{62A}\u{6CC}\u{62F}", 13, 2, None),
+    Among("\u{627}\u{646}\u{62F}", 9, 1, None),
+    Among("\u{6CC}\u{62F}", 9, 1, None),
 ];
 
 pub fn stem(env: &mut SnowballEnv) -> bool {
@@ -325,6 +322,34 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             break 'lab17;
                         }
                         env.cursor = env.limit - v_13;
+                        'lab19: loop {
+                            env.ket = env.cursor;
+                            if !env.eq_s_b(&"\u{6CC}") {
+                                break 'lab19;
+                            }
+                            env.bra = env.cursor;
+                            if !env.eq_s_b(&"\u{6AF}") {
+                                break 'lab19;
+                            }
+                            if i_p1 > env.cursor {
+                                break 'lab19;
+                            }
+                            'lab20: loop {
+                                'lab21: loop {
+                                    if !env.eq_s_b(&"\u{646}") {
+                                        break 'lab21;
+                                    }
+                                    break 'lab20;
+                                }
+                                if !env.eq_s_b(&"\u{631}") {
+                                    break 'lab19;
+                                }
+                                break 'lab20;
+                            }
+                            env.slice_del();
+                            break 'lab17;
+                        }
+                        env.cursor = env.limit - v_13;
                         if env.cursor < i_p1 {
                             break 'lab16;
                         }
@@ -342,6 +367,9 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 env.slice_del();
                             }
                             2 => {
+                                env.slice_from("\u{627}\u{646}");
+                            }
+                            3 => {
                                 if env.cursor <= env.limit_backward {
                                     env.limit_backward = v_14;
                                     break 'lab16;
@@ -356,19 +384,19 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab15;
                 }
                 env.cursor = env.limit - v_12;
-                'lab19: loop {
+                'lab22: loop {
                     let v_15 = env.limit - env.cursor;
-                    'lab20: loop {
+                    'lab23: loop {
                         env.ket = env.cursor;
                         if env.find_among_b(A_6, context) == 0 {
-                            break 'lab20;
+                            break 'lab23;
                         }
                         env.bra = env.cursor;
                         if i_p1 > env.cursor {
-                            break 'lab20;
+                            break 'lab23;
                         }
                         env.slice_del();
-                        break 'lab19;
+                        break 'lab22;
                     }
                     env.cursor = env.limit - v_15;
                     env.ket = env.cursor;
@@ -413,7 +441,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         }
                         _ => ()
                     }
-                    break 'lab19;
+                    break 'lab22;
                 }
                 break 'lab15;
             }
