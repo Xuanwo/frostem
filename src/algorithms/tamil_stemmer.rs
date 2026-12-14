@@ -189,7 +189,23 @@ static A_14: &'static [Among<Context>; 22] = &[
     Among("\u{BB5}\u{BBF}\u{B9F}", -1, 2, None),
 ];
 
-static A_15: &'static [Among<Context>; 12] = &[
+static A_15: &'static [Among<Context>; 13] = &[
+    Among("", -1, -1, None),
+    Among("\u{B95}", 0, 1, None),
+    Among("\u{BCD}\u{B95}", 1, -1, None),
+    Among("\u{B9A}", 0, 1, None),
+    Among("\u{BCD}\u{B9A}", 3, -1, None),
+    Among("\u{B9F}", 0, 1, None),
+    Among("\u{BCD}\u{B9F}", 5, -1, None),
+    Among("\u{BA4}", 0, 1, None),
+    Among("\u{BCD}\u{BA4}", 7, -1, None),
+    Among("\u{BAA}", 0, 1, None),
+    Among("\u{BCD}\u{BAA}", 9, -1, None),
+    Among("\u{BB1}", 0, 1, None),
+    Among("\u{BCD}\u{BB1}", 11, -1, None),
+];
+
+static A_16: &'static [Among<Context>; 12] = &[
     Among("\u{B85}", -1, -1, None),
     Among("\u{B86}", -1, -1, None),
     Among("\u{B87}", -1, -1, None),
@@ -204,7 +220,7 @@ static A_15: &'static [Among<Context>; 12] = &[
     Among("\u{B94}", -1, -1, None),
 ];
 
-static A_16: &'static [Among<Context>; 46] = &[
+static A_17: &'static [Among<Context>; 46] = &[
     Among("\u{B95}\u{BC1}", -1, 6, None),
     Among("\u{BAA}\u{B9F}\u{BC1}", -1, 1, None),
     Among("\u{BA4}\u{BC1}", -1, 3, None),
@@ -253,7 +269,7 @@ static A_16: &'static [Among<Context>; 46] = &[
     Among("\u{BBE}", -1, 5, None),
 ];
 
-static A_17: &'static [Among<Context>; 6] = &[
+static A_18: &'static [Among<Context>; 6] = &[
     Among("\u{B95}\u{BBF}\u{BA9}\u{BCD}\u{BB1}\u{BCD}", -1, -1, None),
     Among("\u{BBE}\u{BA8}\u{BBF}\u{BA9}\u{BCD}\u{BB1}\u{BCD}", -1, -1, None),
     Among("\u{B95}\u{BBF}\u{BB1}\u{BCD}", -1, -1, None),
@@ -665,80 +681,63 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             if !env.eq_s_b(&"\u{BC8}") {
                 break 'lab7;
             }
-            'lab13: loop {
-                let v_17 = env.limit - env.cursor;
-                'lab14: loop {
-                    let v_18 = env.limit - env.cursor;
-                    'lab15: loop {
-                        if env.find_among_b(A_6, context) == 0 {
-                            break 'lab15;
-                        }
-                        break 'lab14;
-                    }
-                    env.cursor = env.limit - v_18;
-                    break 'lab13;
-                }
-                env.cursor = env.limit - v_17;
-                let v_19 = env.limit - env.cursor;
-                if env.find_among_b(A_6, context) == 0 {
-                    break 'lab7;
-                }
-                if !env.eq_s_b(&"\u{BCD}") {
-                    break 'lab7;
-                }
-                env.cursor = env.limit - v_19;
-                break 'lab13;
-            }
             env.bra = env.cursor;
+            among_var = env.find_among_b(A_15, context);
+            match among_var {
+                1 => {
+                    break 'lab7;
+                }
+                _ => ()
+            }
             env.slice_from("\u{BCD}");
             env.cursor = env.limit - v_16;
             break 'lab8;
         }
         context.b_found_vetrumai_urupu = true;
-        let v_20 = env.limit - env.cursor;
-        'lab16: loop {
+        let v_17 = env.limit - env.cursor;
+        'lab13: loop {
             env.ket = env.cursor;
             if !env.eq_s_b(&"\u{BBF}\u{BA9}\u{BCD}") {
-                break 'lab16;
+                break 'lab13;
             }
             env.bra = env.cursor;
             env.slice_from("\u{BCD}");
-            break 'lab16;
+            break 'lab13;
         }
-        env.cursor = env.limit - v_20;
+        env.cursor = env.limit - v_17;
         env.cursor = env.limit_backward;
         r_fix_endings(env, context);
         break 'lab7;
     }
     env.cursor = v_11;
-    let v_21 = env.cursor;
-    'lab17: loop {
+    let v_18 = env.cursor;
+    'lab14: loop {
         env.limit_backward = env.cursor;
         env.cursor = env.limit;
         env.ket = env.cursor;
         if (env.cursor - 8 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 141 as u8) {
-            break 'lab17;
+            break 'lab14;
         }
 
         among_var = env.find_among_b(A_10, context);
         if among_var == 0 {
-            break 'lab17;
+            break 'lab14;
         }
         env.bra = env.cursor;
         match among_var {
             1 => {
-                'lab18: loop {
-                    let v_22 = env.limit - env.cursor;
-                    'lab19: loop {
+                'lab15: loop {
+                    let v_19 = env.limit - env.cursor;
+                    'lab16: loop {
                         if env.find_among_b(A_6, context) == 0 {
-                            break 'lab19;
+                            break 'lab16;
                         }
                         env.slice_from("\u{BC1}\u{B99}\u{BCD}");
-                        break 'lab18;
+                        break 'lab15;
                     }
-                    env.cursor = env.limit - v_22;
+                    env.cursor = env.limit - v_19;
                     env.slice_from("\u{BCD}");
-                    break 'lab18;
+                    break 'lab15;
                 }
             }
             2 => {
@@ -753,48 +752,48 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             _ => ()
         }
         env.cursor = env.limit_backward;
-        break 'lab17;
+        break 'lab14;
     }
-    env.cursor = v_21;
-    let v_23 = env.cursor;
-    'lab20: loop {
+    env.cursor = v_18;
+    let v_20 = env.cursor;
+    'lab17: loop {
         if (env.current.chars().count() as i32) < 5 {
-            break 'lab20;
+            break 'lab17;
         }
         env.limit_backward = env.cursor;
         env.cursor = env.limit;
         env.ket = env.cursor;
         if (env.cursor - 5 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 191 as u8) {
-            break 'lab20;
+            break 'lab17;
         }
 
         if env.find_among_b(A_12, context) == 0 {
-            break 'lab20;
+            break 'lab17;
         }
         env.bra = env.cursor;
         env.slice_del();
         env.cursor = env.limit_backward;
-        break 'lab20;
+        break 'lab17;
     }
-    env.cursor = v_23;
-    let v_24 = env.cursor;
-    'lab21: loop {
-        'replab22: loop{
-            let v_25 = env.cursor;
-            'lab23: for _ in 0..1 {
+    env.cursor = v_20;
+    let v_21 = env.cursor;
+    'lab18: loop {
+        'replab19: loop{
+            let v_22 = env.cursor;
+            'lab20: for _ in 0..1 {
                 b_found_a_match = false;
                 if (env.current.chars().count() as i32) < 5 {
-                    break 'lab23;
+                    break 'lab20;
                 }
                 env.limit_backward = env.cursor;
                 env.cursor = env.limit;
-                let v_26 = env.limit - env.cursor;
-                'lab24: loop {
-                    let v_27 = env.limit - env.cursor;
+                let v_23 = env.limit - env.cursor;
+                'lab21: loop {
+                    let v_24 = env.limit - env.cursor;
                     env.ket = env.cursor;
-                    among_var = env.find_among_b(A_16, context);
+                    among_var = env.find_among_b(A_17, context);
                     if among_var == 0 {
-                        break 'lab24;
+                        break 'lab21;
                     }
                     env.bra = env.cursor;
                     match among_var {
@@ -802,37 +801,37 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             env.slice_del();
                         }
                         2 => {
-                            let v_28 = env.limit - env.cursor;
-                            'lab25: loop {
+                            let v_25 = env.limit - env.cursor;
+                            'lab22: loop {
                                 if (env.cursor - 2 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 >> 5 != 4 as u8 || ((1951712 as i32 >> (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 & 0x1f)) & 1) == 0) {
-                                    break 'lab25;
+                                    break 'lab22;
                                 }
 
-                                if env.find_among_b(A_15, context) == 0 {
-                                    break 'lab25;
+                                if env.find_among_b(A_16, context) == 0 {
+                                    break 'lab22;
                                 }
-                                break 'lab24;
+                                break 'lab21;
                             }
-                            env.cursor = env.limit - v_28;
+                            env.cursor = env.limit - v_25;
                             env.slice_del();
                         }
                         3 => {
-                            let v_29 = env.limit - env.cursor;
-                            'lab26: loop {
+                            let v_26 = env.limit - env.cursor;
+                            'lab23: loop {
                                 if env.find_among_b(A_3, context) == 0 {
-                                    break 'lab26;
+                                    break 'lab23;
                                 }
-                                break 'lab24;
+                                break 'lab21;
                             }
-                            env.cursor = env.limit - v_29;
+                            env.cursor = env.limit - v_26;
                             env.slice_del();
                         }
                         4 => {
-                            'lab27: loop {
+                            'lab24: loop {
                                 if !env.eq_s_b(&"\u{B9A}") {
-                                    break 'lab27;
+                                    break 'lab24;
                                 }
-                                break 'lab24;
+                                break 'lab21;
                             }
                             env.slice_from("\u{BCD}");
                         }
@@ -840,48 +839,48 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             env.slice_from("\u{BCD}");
                         }
                         6 => {
-                            let v_30 = env.limit - env.cursor;
+                            let v_27 = env.limit - env.cursor;
                             if !env.eq_s_b(&"\u{BCD}") {
-                                break 'lab24;
+                                break 'lab21;
                             }
-                            env.cursor = env.limit - v_30;
+                            env.cursor = env.limit - v_27;
                             env.slice_del();
                         }
                         _ => ()
                     }
                     b_found_a_match = true;
-                    env.cursor = env.limit - v_27;
-                    break 'lab24;
+                    env.cursor = env.limit - v_24;
+                    break 'lab21;
                 }
-                env.cursor = env.limit - v_26;
-                let v_31 = env.limit - env.cursor;
-                'lab28: loop {
+                env.cursor = env.limit - v_23;
+                let v_28 = env.limit - env.cursor;
+                'lab25: loop {
                     env.ket = env.cursor;
                     if (env.cursor - 8 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 141 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 177 as u8)) {
-                        break 'lab28;
+                        break 'lab25;
                     }
 
-                    if env.find_among_b(A_17, context) == 0 {
-                        break 'lab28;
+                    if env.find_among_b(A_18, context) == 0 {
+                        break 'lab25;
                     }
                     env.bra = env.cursor;
                     env.slice_del();
                     b_found_a_match = true;
-                    break 'lab28;
+                    break 'lab25;
                 }
-                env.cursor = env.limit - v_31;
+                env.cursor = env.limit - v_28;
                 env.cursor = env.limit_backward;
                 r_fix_endings(env, context);
                 if !b_found_a_match {
-                    break 'lab23;
+                    break 'lab20;
                 }
-                continue 'replab22;
+                continue 'replab19;
             }
-            env.cursor = v_25;
-            break 'replab22;
+            env.cursor = v_22;
+            break 'replab19;
         }
-        break 'lab21;
+        break 'lab18;
     }
-    env.cursor = v_24;
+    env.cursor = v_21;
     return true
 }
