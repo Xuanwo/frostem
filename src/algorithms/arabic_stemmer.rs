@@ -160,11 +160,11 @@ static A_0: &'static [Among<Context>; 144] = &[
 ];
 
 static A_1: &'static [Among<Context>; 5] = &[
-    Among("\u{622}", -1, 1, None),
-    Among("\u{623}", -1, 1, None),
-    Among("\u{624}", -1, 1, None),
-    Among("\u{625}", -1, 1, None),
-    Among("\u{626}", -1, 1, None),
+    Among("\u{622}", -1, -1, None),
+    Among("\u{623}", -1, -1, None),
+    Among("\u{624}", -1, -1, None),
+    Among("\u{625}", -1, -1, None),
+    Among("\u{626}", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 5] = &[
@@ -191,8 +191,8 @@ static A_4: &'static [Among<Context>; 5] = &[
 ];
 
 static A_5: &'static [Among<Context>; 2] = &[
-    Among("\u{641}", -1, 1, None),
-    Among("\u{648}", -1, 1, None),
+    Among("\u{641}", -1, -1, None),
+    Among("\u{648}", -1, -1, None),
 ];
 
 static A_6: &'static [Among<Context>; 4] = &[
@@ -217,9 +217,9 @@ static A_8: &'static [Among<Context>; 4] = &[
 ];
 
 static A_9: &'static [Among<Context>; 3] = &[
-    Among("\u{62A}\u{633}\u{62A}", -1, 1, None),
-    Among("\u{646}\u{633}\u{62A}", -1, 1, None),
-    Among("\u{64A}\u{633}\u{62A}", -1, 1, None),
+    Among("\u{62A}\u{633}\u{62A}", -1, -1, None),
+    Among("\u{646}\u{633}\u{62A}", -1, -1, None),
+    Among("\u{64A}\u{633}\u{62A}", -1, -1, None),
 ];
 
 static A_10: &'static [Among<Context>; 10] = &[
@@ -236,9 +236,9 @@ static A_10: &'static [Among<Context>; 10] = &[
 ];
 
 static A_11: &'static [Among<Context>; 3] = &[
-    Among("\u{648}", -1, 1, None),
-    Among("\u{64A}", -1, 1, None),
-    Among("\u{627}", -1, 1, None),
+    Among("\u{648}", -1, -1, None),
+    Among("\u{64A}", -1, -1, None),
+    Among("\u{627}", -1, -1, None),
 ];
 
 static A_12: &'static [Among<Context>; 12] = &[
@@ -271,8 +271,8 @@ static A_13: &'static [Among<Context>; 11] = &[
 ];
 
 static A_14: &'static [Among<Context>; 2] = &[
-    Among("\u{62A}\u{645}", -1, 1, None),
-    Among("\u{648}\u{627}", -1, 1, None),
+    Among("\u{62A}\u{645}", -1, -1, None),
+    Among("\u{648}\u{627}", -1, -1, None),
 ];
 
 static A_15: &'static [Among<Context>; 2] = &[
@@ -886,33 +886,21 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 break 'lab33;
             }
             env.ket = env.cursor;
+            if (env.current.chars().count() as i32) < 4 {
+                env.cursor = v_16;
+                break 'lab33;
+            }
             match among_var {
                 1 => {
-                    if (env.current.chars().count() as i32) < 4 {
-                        env.cursor = v_16;
-                        break 'lab33;
-                    }
                     env.slice_from("\u{623}");
                 }
                 2 => {
-                    if (env.current.chars().count() as i32) < 4 {
-                        env.cursor = v_16;
-                        break 'lab33;
-                    }
                     env.slice_from("\u{622}");
                 }
                 3 => {
-                    if (env.current.chars().count() as i32) < 4 {
-                        env.cursor = v_16;
-                        break 'lab33;
-                    }
                     env.slice_from("\u{627}");
                 }
                 4 => {
-                    if (env.current.chars().count() as i32) < 4 {
-                        env.cursor = v_16;
-                        break 'lab33;
-                    }
                     env.slice_from("\u{625}");
                 }
                 _ => ()
@@ -1027,33 +1015,21 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab39;
                 }
                 env.ket = env.cursor;
+                if (env.current.chars().count() as i32) < 5 {
+                    env.cursor = v_19;
+                    break 'lab39;
+                }
                 match among_var {
                     1 => {
-                        if (env.current.chars().count() as i32) < 5 {
-                            env.cursor = v_19;
-                            break 'lab39;
-                        }
                         env.slice_from("\u{64A}");
                     }
                     2 => {
-                        if (env.current.chars().count() as i32) < 5 {
-                            env.cursor = v_19;
-                            break 'lab39;
-                        }
                         env.slice_from("\u{62A}");
                     }
                     3 => {
-                        if (env.current.chars().count() as i32) < 5 {
-                            env.cursor = v_19;
-                            break 'lab39;
-                        }
                         env.slice_from("\u{646}");
                     }
                     4 => {
-                        if (env.current.chars().count() as i32) < 5 {
-                            env.cursor = v_19;
-                            break 'lab39;
-                        }
                         env.slice_from("\u{623}");
                     }
                     _ => ()

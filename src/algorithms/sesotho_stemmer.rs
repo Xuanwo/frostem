@@ -24,23 +24,23 @@ static A_0: &'static [Among<Context>; 8] = &[
 ];
 
 static A_1: &'static [Among<Context>; 9] = &[
-    Among("a", -1, 1, None),
-    Among("ela", 0, 1, None),
-    Among("isa", 0, 1, None),
-    Among("wa", 0, 1, None),
-    Among("ile", -1, 1, None),
-    Among("etse", -1, 1, None),
-    Among("ang", -1, 1, None),
-    Among("eng", -1, 1, None),
-    Among("ong", -1, 1, None),
+    Among("a", -1, -1, None),
+    Among("ela", 0, -1, None),
+    Among("isa", 0, -1, None),
+    Among("wa", 0, -1, None),
+    Among("ile", -1, -1, None),
+    Among("etse", -1, -1, None),
+    Among("ang", -1, -1, None),
+    Among("eng", -1, -1, None),
+    Among("ong", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 5] = &[
-    Among("ana", -1, 1, None),
-    Among("nyana", 0, 1, None),
-    Among("oa", -1, 1, None),
-    Among("i", -1, 1, None),
-    Among("ano", -1, 1, None),
+    Among("ana", -1, -1, None),
+    Among("nyana", 0, -1, None),
+    Among("oa", -1, -1, None),
+    Among("i", -1, -1, None),
+    Among("ano", -1, -1, None),
 ];
 
 static G_v: &'static [u8; 3] = &[17, 65, 16];

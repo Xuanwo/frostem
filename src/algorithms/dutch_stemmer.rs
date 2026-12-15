@@ -101,9 +101,9 @@ static A_4: &'static [Among<Context>; 16] = &[
 ];
 
 static A_5: &'static [Among<Context>; 3] = &[
-    Among("ig", -1, 1, None),
-    Among("iger", -1, 1, None),
-    Among("igst", -1, 1, None),
+    Among("ig", -1, -1, None),
+    Among("iger", -1, -1, None),
+    Among("igst", -1, -1, None),
 ];
 
 static A_6: &'static [Among<Context>; 3] = &[
@@ -989,68 +989,44 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab28;
                 }
                 env.bra = env.cursor;
+                if context.i_p1 > env.cursor {
+                    break 'lab28;
+                }
                 match among_var {
                     1 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         env.slice_from("ie");
                     }
                     2 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         env.slice_from("eer");
                     }
                     3 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         env.slice_del();
                     }
                     4 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         if !r_V(env, context) {
                             break 'lab28;
                         }
                         env.slice_from("n");
                     }
                     5 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         if !r_V(env, context) {
                             break 'lab28;
                         }
                         env.slice_from("l");
                     }
                     6 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         if !r_V(env, context) {
                             break 'lab28;
                         }
                         env.slice_from("r");
                     }
                     7 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         env.slice_from("teer");
                     }
                     8 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         env.slice_from("lijk");
                     }
                     9 => {
-                        if context.i_p1 > env.cursor {
-                            break 'lab28;
-                        }
                         if !r_C(env, context) {
                             break 'lab28;
                         }

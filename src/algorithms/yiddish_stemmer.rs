@@ -741,17 +741,14 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 break 'lab27;
             }
             env.bra = env.cursor;
+            if i_p1 > env.cursor {
+                break 'lab27;
+            }
             match among_var {
                 1 => {
-                    if i_p1 > env.cursor {
-                        break 'lab27;
-                    }
                     env.slice_del();
                 }
                 2 => {
-                    if i_p1 > env.cursor {
-                        break 'lab27;
-                    }
                     if !env.in_grouping_b(G_consonant, 1489, 1520) {
                         break 'lab27;
                     }

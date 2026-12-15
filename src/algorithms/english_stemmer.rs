@@ -25,9 +25,9 @@ static A_0: &'static [Among<Context>; 9] = &[
 ];
 
 static A_1: &'static [Among<Context>; 3] = &[
-    Among("'", -1, 1, None),
-    Among("'s'", 0, 1, None),
-    Among("'s", -1, 1, None),
+    Among("'", -1, -1, None),
+    Among("'s'", 0, -1, None),
+    Among("'s", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 6] = &[
@@ -40,9 +40,9 @@ static A_2: &'static [Among<Context>; 6] = &[
 ];
 
 static A_3: &'static [Among<Context>; 3] = &[
-    Among("succ", -1, 1, None),
-    Among("proc", -1, 1, None),
-    Among("exc", -1, 1, None),
+    Among("succ", -1, -1, None),
+    Among("proc", -1, -1, None),
+    Among("exc", -1, -1, None),
 ];
 
 static A_4: &'static [Among<Context>; 7] = &[

@@ -29,45 +29,45 @@ static A_0: &'static [Among<Context>; 13] = &[
 ];
 
 static A_1: &'static [Among<Context>; 39] = &[
-    Among("la", -1, 1, None),
-    Among("-la", 0, 1, None),
-    Among("sela", 0, 1, None),
-    Among("le", -1, 1, None),
-    Among("me", -1, 1, None),
-    Among("-me", 4, 1, None),
-    Among("se", -1, 1, None),
-    Among("-te", -1, 1, None),
-    Among("hi", -1, 1, None),
-    Among("'hi", 8, 1, None),
-    Among("li", -1, 1, None),
-    Among("-li", 10, 1, None),
-    Among("'l", -1, 1, None),
-    Among("'m", -1, 1, None),
-    Among("-m", -1, 1, None),
-    Among("'n", -1, 1, None),
-    Among("-n", -1, 1, None),
-    Among("ho", -1, 1, None),
-    Among("'ho", 17, 1, None),
-    Among("lo", -1, 1, None),
-    Among("selo", 19, 1, None),
-    Among("'s", -1, 1, None),
-    Among("las", -1, 1, None),
-    Among("selas", 22, 1, None),
-    Among("les", -1, 1, None),
-    Among("-les", 24, 1, None),
-    Among("'ls", -1, 1, None),
-    Among("-ls", -1, 1, None),
-    Among("'ns", -1, 1, None),
-    Among("-ns", -1, 1, None),
-    Among("ens", -1, 1, None),
-    Among("los", -1, 1, None),
-    Among("selos", 31, 1, None),
-    Among("nos", -1, 1, None),
-    Among("-nos", 33, 1, None),
-    Among("vos", -1, 1, None),
-    Among("us", -1, 1, None),
-    Among("-us", 36, 1, None),
-    Among("'t", -1, 1, None),
+    Among("la", -1, -1, None),
+    Among("-la", 0, -1, None),
+    Among("sela", 0, -1, None),
+    Among("le", -1, -1, None),
+    Among("me", -1, -1, None),
+    Among("-me", 4, -1, None),
+    Among("se", -1, -1, None),
+    Among("-te", -1, -1, None),
+    Among("hi", -1, -1, None),
+    Among("'hi", 8, -1, None),
+    Among("li", -1, -1, None),
+    Among("-li", 10, -1, None),
+    Among("'l", -1, -1, None),
+    Among("'m", -1, -1, None),
+    Among("-m", -1, -1, None),
+    Among("'n", -1, -1, None),
+    Among("-n", -1, -1, None),
+    Among("ho", -1, -1, None),
+    Among("'ho", 17, -1, None),
+    Among("lo", -1, -1, None),
+    Among("selo", 19, -1, None),
+    Among("'s", -1, -1, None),
+    Among("las", -1, -1, None),
+    Among("selas", 22, -1, None),
+    Among("les", -1, -1, None),
+    Among("-les", 24, -1, None),
+    Among("'ls", -1, -1, None),
+    Among("-ls", -1, -1, None),
+    Among("'ns", -1, -1, None),
+    Among("-ns", -1, -1, None),
+    Among("ens", -1, -1, None),
+    Among("los", -1, -1, None),
+    Among("selos", 31, -1, None),
+    Among("nos", -1, -1, None),
+    Among("-nos", 33, -1, None),
+    Among("vos", -1, -1, None),
+    Among("us", -1, -1, None),
+    Among("-us", 36, -1, None),
+    Among("'t", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 200] = &[
@@ -721,17 +721,14 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             break 'lab6;
         }
         env.bra = env.cursor;
+        if i_p1 > env.cursor {
+            break 'lab6;
+        }
         match among_var {
             1 => {
-                if i_p1 > env.cursor {
-                    break 'lab6;
-                }
                 env.slice_del();
             }
             2 => {
-                if i_p1 > env.cursor {
-                    break 'lab6;
-                }
                 env.slice_from("ic");
             }
             _ => ()

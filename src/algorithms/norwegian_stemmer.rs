@@ -68,17 +68,17 @@ static A_2: &'static [Among<Context>; 2] = &[
 ];
 
 static A_3: &'static [Among<Context>; 11] = &[
-    Among("leg", -1, 1, None),
-    Among("eleg", 0, 1, None),
-    Among("ig", -1, 1, None),
-    Among("eig", 2, 1, None),
-    Among("lig", 2, 1, None),
-    Among("elig", 4, 1, None),
-    Among("els", -1, 1, None),
-    Among("lov", -1, 1, None),
-    Among("elov", 7, 1, None),
-    Among("slov", 7, 1, None),
-    Among("hetslov", 9, 1, None),
+    Among("leg", -1, -1, None),
+    Among("eleg", 0, -1, None),
+    Among("ig", -1, -1, None),
+    Among("eig", 2, -1, None),
+    Among("lig", 2, -1, None),
+    Among("elig", 4, -1, None),
+    Among("els", -1, -1, None),
+    Among("lov", -1, -1, None),
+    Among("elov", 7, -1, None),
+    Among("slov", 7, -1, None),
+    Among("hetslov", 9, -1, None),
 ];
 
 static G_v: &'static [u8; 19] = &[17, 65, 16, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 2, 142];

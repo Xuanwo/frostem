@@ -15,15 +15,15 @@ struct Context {
 }
 
 static A_0: &'static [Among<Context>; 3] = &[
-    Among("kah", -1, 1, None),
-    Among("lah", -1, 1, None),
-    Among("pun", -1, 1, None),
+    Among("kah", -1, -1, None),
+    Among("lah", -1, -1, None),
+    Among("pun", -1, -1, None),
 ];
 
 static A_1: &'static [Among<Context>; 3] = &[
-    Among("nya", -1, 1, None),
-    Among("ku", -1, 1, None),
-    Among("mu", -1, 1, None),
+    Among("nya", -1, -1, None),
+    Among("ku", -1, -1, None),
+    Among("mu", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 2] = &[

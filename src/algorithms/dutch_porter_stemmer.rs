@@ -359,11 +359,11 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 break 'lab16;
             }
             env.bra = env.cursor;
+            if i_p2 > env.cursor {
+                break 'lab16;
+            }
             match among_var {
                 1 => {
-                    if i_p2 > env.cursor {
-                        break 'lab16;
-                    }
                     env.slice_del();
                     'lab17: loop {
                         let v_15 = env.limit - env.cursor;
@@ -393,9 +393,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     }
                 }
                 2 => {
-                    if i_p2 > env.cursor {
-                        break 'lab16;
-                    }
                     'lab20: loop {
                         if !env.eq_s_b(&"e") {
                             break 'lab20;
@@ -405,24 +402,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     env.slice_del();
                 }
                 3 => {
-                    if i_p2 > env.cursor {
-                        break 'lab16;
-                    }
                     env.slice_del();
                     if !r_e_ending(env, context) {
                         break 'lab16;
                     }
                 }
                 4 => {
-                    if i_p2 > env.cursor {
-                        break 'lab16;
-                    }
                     env.slice_del();
                 }
                 5 => {
-                    if i_p2 > env.cursor {
-                        break 'lab16;
-                    }
                     if !context.b_e_found {
                         break 'lab16;
                     }

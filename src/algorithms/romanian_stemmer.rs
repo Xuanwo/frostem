@@ -254,11 +254,11 @@ static A_5: &'static [Among<Context>; 94] = &[
 ];
 
 static A_6: &'static [Among<Context>; 5] = &[
-    Among("a", -1, 1, None),
-    Among("e", -1, 1, None),
-    Among("ie", 1, 1, None),
-    Among("i", -1, 1, None),
-    Among("ă", -1, 1, None),
+    Among("a", -1, -1, None),
+    Among("e", -1, -1, None),
+    Among("ie", 1, -1, None),
+    Among("i", -1, -1, None),
+    Among("ă", -1, -1, None),
 ];
 
 static G_v: &'static [u8; 21] = &[17, 65, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 32, 0, 0, 4];

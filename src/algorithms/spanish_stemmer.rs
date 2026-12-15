@@ -59,15 +59,15 @@ static A_3: &'static [Among<Context>; 4] = &[
 ];
 
 static A_4: &'static [Among<Context>; 3] = &[
-    Among("able", -1, 1, None),
-    Among("ible", -1, 1, None),
-    Among("ante", -1, 1, None),
+    Among("able", -1, -1, None),
+    Among("ible", -1, -1, None),
+    Among("ante", -1, -1, None),
 ];
 
 static A_5: &'static [Among<Context>; 3] = &[
-    Among("ic", -1, 1, None),
-    Among("abil", -1, 1, None),
-    Among("iv", -1, 1, None),
+    Among("ic", -1, -1, None),
+    Among("abil", -1, -1, None),
+    Among("iv", -1, -1, None),
 ];
 
 static A_6: &'static [Among<Context>; 48] = &[
@@ -122,18 +122,18 @@ static A_6: &'static [Among<Context>; 48] = &[
 ];
 
 static A_7: &'static [Among<Context>; 12] = &[
-    Among("ya", -1, 1, None),
-    Among("ye", -1, 1, None),
-    Among("yan", -1, 1, None),
-    Among("yen", -1, 1, None),
-    Among("yeron", -1, 1, None),
-    Among("yendo", -1, 1, None),
-    Among("yo", -1, 1, None),
-    Among("yas", -1, 1, None),
-    Among("yes", -1, 1, None),
-    Among("yais", -1, 1, None),
-    Among("yamos", -1, 1, None),
-    Among("yó", -1, 1, None),
+    Among("ya", -1, -1, None),
+    Among("ye", -1, -1, None),
+    Among("yan", -1, -1, None),
+    Among("yen", -1, -1, None),
+    Among("yeron", -1, -1, None),
+    Among("yendo", -1, -1, None),
+    Among("yo", -1, -1, None),
+    Among("yas", -1, -1, None),
+    Among("yes", -1, -1, None),
+    Among("yais", -1, -1, None),
+    Among("yamos", -1, -1, None),
+    Among("yó", -1, -1, None),
 ];
 
 static A_8: &'static [Among<Context>; 96] = &[
@@ -236,14 +236,14 @@ static A_8: &'static [Among<Context>; 96] = &[
 ];
 
 static A_9: &'static [Among<Context>; 8] = &[
-    Among("a", -1, 1, None),
-    Among("e", -1, 2, None),
-    Among("o", -1, 1, None),
-    Among("os", -1, 1, None),
-    Among("á", -1, 1, None),
-    Among("é", -1, 2, None),
-    Among("í", -1, 1, None),
-    Among("ó", -1, 1, None),
+    Among("a", -1, -1, None),
+    Among("e", -1, 1, None),
+    Among("o", -1, -1, None),
+    Among("os", -1, -1, None),
+    Among("á", -1, -1, None),
+    Among("é", -1, 1, None),
+    Among("í", -1, -1, None),
+    Among("ó", -1, -1, None),
 ];
 
 static G_v: &'static [u8; 20] = &[17, 65, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 17, 4, 10];
@@ -659,18 +659,12 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             break 'lab20;
         }
         env.bra = env.cursor;
+        if i_pV > env.cursor {
+            break 'lab20;
+        }
+        env.slice_del();
         match among_var {
             1 => {
-                if i_pV > env.cursor {
-                    break 'lab20;
-                }
-                env.slice_del();
-            }
-            2 => {
-                if i_pV > env.cursor {
-                    break 'lab20;
-                }
-                env.slice_del();
                 let v_19 = env.limit - env.cursor;
                 'lab21: loop {
                     env.ket = env.cursor;

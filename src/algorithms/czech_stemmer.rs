@@ -37,9 +37,9 @@ static A_1: &'static [Among<Context>; 13] = &[
 ];
 
 static A_2: &'static [Among<Context>; 3] = &[
-    Among("in", -1, 2, None),
-    Among("ov", -1, 1, None),
-    Among("ův", -1, 1, None),
+    Among("in", -1, 1, None),
+    Among("ov", -1, -1, None),
+    Among("ův", -1, -1, None),
 ];
 
 static A_3: &'static [Among<Context>; 9] = &[
@@ -395,12 +395,9 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         if i_p1 > env.cursor {
             break 'lab10;
         }
+        env.slice_del();
         match among_var {
             1 => {
-                env.slice_del();
-            }
-            2 => {
-                env.slice_del();
                 let v_14 = env.limit - env.cursor;
                 'lab11: loop {
                     if !r_palatalise_i(env, context) {
