@@ -15,38 +15,38 @@ struct Context {
 }
 
 static A_0: &'static [Among<Context>; 32] = &[
-    Among("hed", -1, 1, None),
-    Among("ethed", 0, 1, None),
-    Among("ered", -1, 1, None),
-    Among("e", -1, 1, None),
-    Among("erede", 3, 1, None),
-    Among("ende", 3, 1, None),
-    Among("erende", 5, 1, None),
-    Among("ene", 3, 1, None),
-    Among("erne", 3, 1, None),
-    Among("ere", 3, 1, None),
-    Among("en", -1, 1, None),
-    Among("heden", 10, 1, None),
-    Among("eren", 10, 1, None),
-    Among("er", -1, 1, None),
-    Among("heder", 13, 1, None),
-    Among("erer", 13, 1, None),
-    Among("s", -1, 2, None),
-    Among("heds", 16, 1, None),
-    Among("es", 16, 1, None),
-    Among("endes", 18, 1, None),
-    Among("erendes", 19, 1, None),
-    Among("enes", 18, 1, None),
-    Among("ernes", 18, 1, None),
-    Among("eres", 18, 1, None),
-    Among("ens", 16, 1, None),
-    Among("hedens", 24, 1, None),
-    Among("erens", 24, 1, None),
-    Among("ers", 16, 1, None),
-    Among("ets", 16, 1, None),
-    Among("erets", 28, 1, None),
-    Among("et", -1, 1, None),
-    Among("eret", 30, 1, None),
+    Among("hed", -1, -1, None),
+    Among("ethed", 0, -1, None),
+    Among("ered", -1, -1, None),
+    Among("e", -1, -1, None),
+    Among("erede", 3, -1, None),
+    Among("ende", 3, -1, None),
+    Among("erende", 5, -1, None),
+    Among("ene", 3, -1, None),
+    Among("erne", 3, -1, None),
+    Among("ere", 3, -1, None),
+    Among("en", -1, -1, None),
+    Among("heden", 10, -1, None),
+    Among("eren", 10, -1, None),
+    Among("er", -1, -1, None),
+    Among("heder", 13, -1, None),
+    Among("erer", 13, -1, None),
+    Among("s", -1, 1, None),
+    Among("heds", 16, -1, None),
+    Among("es", 16, -1, None),
+    Among("endes", 18, -1, None),
+    Among("erendes", 19, -1, None),
+    Among("enes", 18, -1, None),
+    Among("ernes", 18, -1, None),
+    Among("eres", 18, -1, None),
+    Among("ens", 16, -1, None),
+    Among("hedens", 24, -1, None),
+    Among("erens", 24, -1, None),
+    Among("ers", 16, -1, None),
+    Among("ets", 16, -1, None),
+    Among("erets", 28, -1, None),
+    Among("et", -1, -1, None),
+    Among("eret", 30, -1, None),
 ];
 
 static A_1: &'static [Among<Context>; 4] = &[
@@ -176,16 +176,13 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         env.limit_backward = v_5;
         match among_var {
             1 => {
-                env.slice_del();
-            }
-            2 => {
                 if !env.in_grouping_b(G_s_ending, 39, 229) {
                     break 'lab6;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab6;
     }
     env.cursor = env.limit - v_4;

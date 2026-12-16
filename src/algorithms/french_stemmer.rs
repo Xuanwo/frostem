@@ -136,47 +136,47 @@ static A_6: &'static [Among<Context>; 3] = &[
 ];
 
 static A_7: &'static [Among<Context>; 41] = &[
-    Among("a", -1, 3, None),
-    Among("era", 0, 2, None),
-    Among("aise", -1, 4, None),
-    Among("asse", -1, 3, None),
-    Among("ante", -1, 3, None),
-    Among("ée", -1, 2, None),
-    Among("ai", -1, 3, None),
-    Among("erai", 6, 2, None),
-    Among("er", -1, 2, None),
-    Among("as", -1, 3, None),
-    Among("eras", 9, 2, None),
-    Among("âmes", -1, 3, None),
-    Among("aises", -1, 4, None),
-    Among("asses", -1, 3, None),
-    Among("antes", -1, 3, None),
-    Among("âtes", -1, 3, None),
-    Among("ées", -1, 2, None),
-    Among("ais", -1, 4, None),
-    Among("eais", 17, 2, None),
-    Among("erais", 17, 2, None),
+    Among("a", -1, 2, None),
+    Among("era", 0, -1, None),
+    Among("aise", -1, 3, None),
+    Among("asse", -1, 2, None),
+    Among("ante", -1, 2, None),
+    Among("ée", -1, -1, None),
+    Among("ai", -1, 2, None),
+    Among("erai", 6, -1, None),
+    Among("er", -1, -1, None),
+    Among("as", -1, 2, None),
+    Among("eras", 9, -1, None),
+    Among("âmes", -1, 2, None),
+    Among("aises", -1, 3, None),
+    Among("asses", -1, 2, None),
+    Among("antes", -1, 2, None),
+    Among("âtes", -1, 2, None),
+    Among("ées", -1, -1, None),
+    Among("ais", -1, 3, None),
+    Among("eais", 17, -1, None),
+    Among("erais", 17, -1, None),
     Among("ions", -1, 1, None),
-    Among("erions", 20, 2, None),
-    Among("assions", 20, 3, None),
-    Among("erons", -1, 2, None),
-    Among("ants", -1, 3, None),
-    Among("és", -1, 2, None),
-    Among("ait", -1, 3, None),
-    Among("erait", 26, 2, None),
-    Among("ant", -1, 3, None),
-    Among("aIent", -1, 3, None),
-    Among("eraIent", 29, 2, None),
-    Among("èrent", -1, 2, None),
-    Among("assent", -1, 3, None),
-    Among("eront", -1, 2, None),
-    Among("ât", -1, 3, None),
-    Among("ez", -1, 2, None),
-    Among("iez", 35, 2, None),
-    Among("eriez", 36, 2, None),
-    Among("assiez", 36, 3, None),
-    Among("erez", 35, 2, None),
-    Among("é", -1, 2, None),
+    Among("erions", 20, -1, None),
+    Among("assions", 20, 2, None),
+    Among("erons", -1, -1, None),
+    Among("ants", -1, 2, None),
+    Among("és", -1, -1, None),
+    Among("ait", -1, 2, None),
+    Among("erait", 26, -1, None),
+    Among("ant", -1, 2, None),
+    Among("aIent", -1, 2, None),
+    Among("eraIent", 29, -1, None),
+    Among("èrent", -1, -1, None),
+    Among("assent", -1, 2, None),
+    Among("eront", -1, -1, None),
+    Among("ât", -1, 2, None),
+    Among("ez", -1, -1, None),
+    Among("iez", 35, -1, None),
+    Among("eriez", 36, -1, None),
+    Among("assiez", 36, 2, None),
+    Among("erez", 35, -1, None),
+    Among("é", -1, -1, None),
 ];
 
 static A_8: &'static [Among<Context>; 6] = &[
@@ -798,12 +798,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             if i_p2 > env.cursor {
                                 break 'lab24;
                             }
-                            env.slice_del();
                         }
                         2 => {
-                            env.slice_del();
-                        }
-                        3 => {
                             let v_27 = env.limit - env.cursor;
                             'lab45: loop {
                                 if !env.eq_s_b(&"e") {
@@ -817,9 +813,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 env.bra = env.cursor;
                                 break 'lab45;
                             }
-                            env.slice_del();
                         }
-                        4 => {
+                        3 => {
                             let v_28 = env.limit - env.cursor;
                             'lab46: loop {
                                 if (env.cursor - 1 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 108 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 118 as u8)) {
@@ -845,10 +840,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 break 'lab24;
                             }
                             env.cursor = env.limit - v_28;
-                            env.slice_del();
                         }
                         _ => ()
                     }
+                    env.slice_del();
                     break 'lab25;
                 }
                 env.cursor = env.limit - v_12;

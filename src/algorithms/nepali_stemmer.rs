@@ -214,16 +214,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             }
                             break 'lab7;
                         }
-                        env.slice_del();
                     }
                     2 => {
                         if !env.eq_s_b(&"\u{924}\u{94D}\u{930}") {
                             break 'lab6;
                         }
-                        env.slice_del();
                     }
                     _ => ()
                 }
+                env.slice_del();
                 break 'lab6;
             }
             env.cursor = env.limit - v_3;

@@ -332,22 +332,20 @@ fn r_Suffix_Verb_Step2a(env: &mut SnowballEnv, context: &mut Context) -> bool {
             if (env.current.chars().count() as i32) < 4 {
                 return false;
             }
-            env.slice_del();
         }
         2 => {
             if (env.current.chars().count() as i32) < 5 {
                 return false;
             }
-            env.slice_del();
         }
         3 => {
             if (env.current.chars().count() as i32) < 6 {
                 return false;
             }
-            env.slice_del();
         }
         _ => ()
     }
+    env.slice_del();
     return true
 }
 
@@ -378,20 +376,17 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 if (env.current.chars().count() as i32) < 5 {
                     break 'lab0;
                 }
-                b_is_noun = true;
-                b_is_verb = false;
-                b_is_defined = true;
             }
             2 => {
                 if (env.current.chars().count() as i32) < 4 {
                     break 'lab0;
                 }
-                b_is_noun = true;
-                b_is_verb = false;
-                b_is_defined = true;
             }
             _ => ()
         }
+        b_is_noun = true;
+        b_is_verb = false;
+        b_is_defined = true;
         break 'lab0;
     }
     env.cursor = v_1;
@@ -613,22 +608,20 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                         if (env.current.chars().count() as i32) < 4 {
                                             break 'lab13;
                                         }
-                                        env.slice_del();
                                     }
                                     2 => {
                                         if (env.current.chars().count() as i32) < 5 {
                                             break 'lab13;
                                         }
-                                        env.slice_del();
                                     }
                                     3 => {
                                         if (env.current.chars().count() as i32) < 6 {
                                             break 'lab13;
                                         }
-                                        env.slice_del();
                                     }
                                     _ => ()
                                 }
+                                env.slice_del();
                                 v_8 -= 1;
                                 continue 'replab12;
                             }
@@ -663,16 +656,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                         if (env.current.chars().count() as i32) < 4 {
                                             break 'lab16;
                                         }
-                                        env.slice_del();
                                     }
                                     2 => {
                                         if (env.current.chars().count() as i32) < 6 {
                                             break 'lab16;
                                         }
-                                        env.slice_del();
                                     }
                                     _ => ()
                                 }
+                                env.slice_del();
                                 break 'lab14;
                             }
                             env.cursor = env.limit - v_10;
@@ -746,22 +738,20 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                     if (env.current.chars().count() as i32) < 4 {
                                         break 'lab22;
                                     }
-                                    env.slice_del();
                                 }
                                 2 => {
                                     if (env.current.chars().count() as i32) < 5 {
                                         break 'lab22;
                                     }
-                                    env.slice_del();
                                 }
                                 3 => {
                                     if (env.current.chars().count() as i32) < 6 {
                                         break 'lab22;
                                     }
-                                    env.slice_del();
                                 }
                                 _ => ()
                             }
+                            env.slice_del();
                             'lab23: loop {
                                 let v_13 = env.limit - env.cursor;
                                 'lab24: loop {
@@ -952,16 +942,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         if (env.current.chars().count() as i32) < 6 {
                             break 'lab37;
                         }
-                        env.slice_del();
                     }
                     2 => {
                         if (env.current.chars().count() as i32) < 5 {
                             break 'lab37;
                         }
-                        env.slice_del();
                     }
                     _ => ()
                 }
+                env.slice_del();
                 break 'lab36;
             }
             env.cursor = v_18;

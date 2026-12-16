@@ -698,16 +698,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     if i_p1 > env.cursor {
                         break 'lab3;
                     }
-                    env.slice_del();
                 }
                 2 => {
                     if i_p2 > env.cursor {
                         break 'lab3;
                     }
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab4;
         }
         break 'lab3;

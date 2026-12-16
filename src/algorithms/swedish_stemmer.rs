@@ -37,44 +37,44 @@ static A_0: &'static [Among<Context>; 21] = &[
 ];
 
 static A_1: &'static [Among<Context>; 38] = &[
-    Among("a", -1, 1, None),
-    Among("arna", 0, 1, None),
-    Among("erna", 0, 1, None),
-    Among("heterna", 2, 1, None),
-    Among("orna", 0, 1, None),
-    Among("ad", -1, 1, None),
-    Among("e", -1, 1, None),
-    Among("ade", 6, 1, None),
-    Among("ande", 6, 1, None),
-    Among("arne", 6, 1, None),
-    Among("are", 6, 1, None),
-    Among("aste", 6, 1, None),
-    Among("en", -1, 1, None),
-    Among("anden", 12, 1, None),
-    Among("aren", 12, 1, None),
-    Among("heten", 12, 1, None),
-    Among("ern", -1, 1, None),
-    Among("ar", -1, 1, None),
-    Among("er", -1, 1, None),
-    Among("heter", 18, 1, None),
-    Among("or", -1, 1, None),
-    Among("s", -1, 2, None),
-    Among("as", 21, 1, None),
-    Among("arnas", 22, 1, None),
-    Among("ernas", 22, 1, None),
-    Among("ornas", 22, 1, None),
-    Among("es", 21, 1, None),
-    Among("ades", 26, 1, None),
-    Among("andes", 26, 1, None),
-    Among("ens", 21, 1, None),
-    Among("arens", 29, 1, None),
-    Among("hetens", 29, 1, None),
-    Among("erns", 21, 1, None),
-    Among("at", -1, 1, None),
-    Among("et", -1, 3, None),
-    Among("andet", 34, 1, None),
-    Among("het", 34, 1, None),
-    Among("ast", -1, 1, None),
+    Among("a", -1, -1, None),
+    Among("arna", 0, -1, None),
+    Among("erna", 0, -1, None),
+    Among("heterna", 2, -1, None),
+    Among("orna", 0, -1, None),
+    Among("ad", -1, -1, None),
+    Among("e", -1, -1, None),
+    Among("ade", 6, -1, None),
+    Among("ande", 6, -1, None),
+    Among("arne", 6, -1, None),
+    Among("are", 6, -1, None),
+    Among("aste", 6, -1, None),
+    Among("en", -1, -1, None),
+    Among("anden", 12, -1, None),
+    Among("aren", 12, -1, None),
+    Among("heten", 12, -1, None),
+    Among("ern", -1, -1, None),
+    Among("ar", -1, -1, None),
+    Among("er", -1, -1, None),
+    Among("heter", 18, -1, None),
+    Among("or", -1, -1, None),
+    Among("s", -1, 1, None),
+    Among("as", 21, -1, None),
+    Among("arnas", 22, -1, None),
+    Among("ernas", 22, -1, None),
+    Among("ornas", 22, -1, None),
+    Among("es", 21, -1, None),
+    Among("ades", 26, -1, None),
+    Among("andes", 26, -1, None),
+    Among("ens", 21, -1, None),
+    Among("arens", 29, -1, None),
+    Among("hetens", 29, -1, None),
+    Among("erns", 21, -1, None),
+    Among("at", -1, -1, None),
+    Among("et", -1, 2, None),
+    Among("andet", 34, -1, None),
+    Among("het", 34, -1, None),
+    Among("ast", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 7] = &[
@@ -186,9 +186,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         env.limit_backward = v_4;
         match among_var {
             1 => {
-                env.slice_del();
-            }
-            2 => {
                 'lab3: loop {
                     let v_5 = env.limit - env.cursor;
                     'lab4: loop {
@@ -207,16 +204,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     }
                     break 'lab3;
                 }
-                env.slice_del();
             }
-            3 => {
+            2 => {
                 if !r_et_condition(env, context) {
                     break 'lab2;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab2;
     }
     env.cursor = env.limit - v_3;

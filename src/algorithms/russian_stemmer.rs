@@ -14,14 +14,14 @@ struct Context {
 
 static A_0: &'static [Among<Context>; 9] = &[
     Among("вшись", -1, 1, None),
-    Among("ывшись", 0, 2, None),
-    Among("ившись", 0, 2, None),
+    Among("ывшись", 0, -1, None),
+    Among("ившись", 0, -1, None),
     Among("в", -1, 1, None),
-    Among("ыв", 3, 2, None),
-    Among("ив", 3, 2, None),
+    Among("ыв", 3, -1, None),
+    Among("ив", 3, -1, None),
     Among("вши", -1, 1, None),
-    Among("ывши", 6, 2, None),
-    Among("ивши", 6, 2, None),
+    Among("ывши", 6, -1, None),
+    Among("ивши", 6, -1, None),
 ];
 
 static A_1: &'static [Among<Context>; 26] = &[
@@ -55,11 +55,11 @@ static A_1: &'static [Among<Context>; 26] = &[
 
 static A_2: &'static [Among<Context>; 8] = &[
     Among("вш", -1, 1, None),
-    Among("ывш", 0, 2, None),
-    Among("ивш", 0, 2, None),
+    Among("ывш", 0, -1, None),
+    Among("ивш", 0, -1, None),
     Among("щ", -1, 1, None),
     Among("ющ", 3, 1, None),
-    Among("ующ", 4, 2, None),
+    Among("ующ", 4, -1, None),
     Among("ем", -1, 1, None),
     Among("нн", -1, 1, None),
 ];
@@ -70,51 +70,51 @@ static A_3: &'static [Among<Context>; 2] = &[
 ];
 
 static A_4: &'static [Among<Context>; 46] = &[
-    Among("ыт", -1, 2, None),
+    Among("ыт", -1, -1, None),
     Among("ют", -1, 1, None),
-    Among("уют", 1, 2, None),
-    Among("ят", -1, 2, None),
+    Among("уют", 1, -1, None),
+    Among("ят", -1, -1, None),
     Among("ет", -1, 1, None),
-    Among("ует", 4, 2, None),
-    Among("ит", -1, 2, None),
+    Among("ует", 4, -1, None),
+    Among("ит", -1, -1, None),
     Among("ны", -1, 1, None),
-    Among("ены", 7, 2, None),
+    Among("ены", 7, -1, None),
     Among("ть", -1, 1, None),
-    Among("ыть", 9, 2, None),
-    Among("ить", 9, 2, None),
+    Among("ыть", 9, -1, None),
+    Among("ить", 9, -1, None),
     Among("ешь", -1, 1, None),
-    Among("ишь", -1, 2, None),
-    Among("ю", -1, 2, None),
-    Among("ую", 14, 2, None),
+    Among("ишь", -1, -1, None),
+    Among("ю", -1, -1, None),
+    Among("ую", 14, -1, None),
     Among("ла", -1, 1, None),
-    Among("ыла", 16, 2, None),
-    Among("ила", 16, 2, None),
+    Among("ыла", 16, -1, None),
+    Among("ила", 16, -1, None),
     Among("на", -1, 1, None),
-    Among("ена", 19, 2, None),
+    Among("ена", 19, -1, None),
     Among("ете", -1, 1, None),
-    Among("ите", -1, 2, None),
+    Among("ите", -1, -1, None),
     Among("йте", -1, 1, None),
-    Among("уйте", 23, 2, None),
-    Among("ейте", 23, 2, None),
+    Among("уйте", 23, -1, None),
+    Among("ейте", 23, -1, None),
     Among("ли", -1, 1, None),
-    Among("ыли", 26, 2, None),
-    Among("или", 26, 2, None),
+    Among("ыли", 26, -1, None),
+    Among("или", 26, -1, None),
     Among("й", -1, 1, None),
-    Among("уй", 29, 2, None),
-    Among("ей", 29, 2, None),
+    Among("уй", 29, -1, None),
+    Among("ей", 29, -1, None),
     Among("л", -1, 1, None),
-    Among("ыл", 32, 2, None),
-    Among("ил", 32, 2, None),
-    Among("ым", -1, 2, None),
+    Among("ыл", 32, -1, None),
+    Among("ил", 32, -1, None),
+    Among("ым", -1, -1, None),
     Among("ем", -1, 1, None),
-    Among("им", -1, 2, None),
+    Among("им", -1, -1, None),
     Among("н", -1, 1, None),
-    Among("ен", 38, 2, None),
+    Among("ен", 38, -1, None),
     Among("ло", -1, 1, None),
-    Among("ыло", 40, 2, None),
-    Among("ило", 40, 2, None),
+    Among("ыло", 40, -1, None),
+    Among("ило", 40, -1, None),
     Among("но", -1, 1, None),
-    Among("ено", 43, 2, None),
+    Among("ено", 43, -1, None),
     Among("нно", 43, 1, None),
 ];
 
@@ -164,7 +164,7 @@ static A_6: &'static [Among<Context>; 2] = &[
 
 static A_7: &'static [Among<Context>; 4] = &[
     Among("ейш", -1, 1, None),
-    Among("ь", -1, 3, None),
+    Among("ь", -1, -1, None),
     Among("ейше", -1, 1, None),
     Among("н", -1, 2, None),
 ];
@@ -268,13 +268,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             }
                             break 'lab10;
                         }
-                        env.slice_del();
-                    }
-                    2 => {
-                        env.slice_del();
                     }
                     _ => ()
                 }
+                env.slice_del();
                 break 'lab8;
             }
             env.cursor = env.limit - v_7;
@@ -327,13 +324,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                     }
                                     break 'lab16;
                                 }
-                                env.slice_del();
-                            }
-                            2 => {
-                                env.slice_del();
                             }
                             _ => ()
                         }
+                        env.slice_del();
                         break 'lab15;
                     }
                     break 'lab13;
@@ -360,13 +354,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 }
                                 break 'lab19;
                             }
-                            env.slice_del();
-                        }
-                        2 => {
-                            env.slice_del();
                         }
                         _ => ()
                     }
+                    env.slice_del();
                     break 'lab13;
                 }
                 env.cursor = env.limit - v_9;
@@ -431,19 +422,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 if !env.eq_s_b(&"н") {
                     break 'lab23;
                 }
-                env.slice_del();
             }
             2 => {
                 if !env.eq_s_b(&"н") {
                     break 'lab23;
                 }
-                env.slice_del();
-            }
-            3 => {
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab23;
     }
     env.cursor = env.limit - v_13;

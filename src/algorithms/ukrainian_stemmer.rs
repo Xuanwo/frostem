@@ -160,46 +160,46 @@ static A_3: &'static [Among<Context>; 105] = &[
 ];
 
 static A_4: &'static [Among<Context>; 40] = &[
-    Among("ішу", -1, 1, None),
-    Among("ому", -1, 1, None),
-    Among("ьому", 1, 1, None),
-    Among("іх", -1, 1, None),
-    Among("їх", -1, 1, None),
-    Among("их", -1, 1, None),
-    Among("єю", -1, 1, None),
-    Among("ею", -1, 2, None),
-    Among("ою", -1, 1, None),
-    Among("ьою", 8, 1, None),
-    Among("учі", -1, 1, None),
-    Among("ючі", -1, 1, None),
-    Among("увані", -1, 1, None),
-    Among("овані", -1, 1, None),
-    Among("ої", -1, 1, None),
-    Among("ьої", 14, 1, None),
-    Among("уча", -1, 1, None),
-    Among("юча", -1, 1, None),
-    Among("увана", -1, 1, None),
-    Among("ована", -1, 1, None),
-    Among("уче", -1, 1, None),
-    Among("юче", -1, 1, None),
-    Among("уване", -1, 1, None),
-    Among("оване", -1, 1, None),
-    Among("іми", -1, 1, None),
-    Among("їми", -1, 1, None),
-    Among("ими", -1, 1, None),
-    Among("ій", -1, 1, None),
-    Among("ий", -1, 1, None),
-    Among("учий", 28, 1, None),
-    Among("ючий", 28, 1, None),
-    Among("уваний", 28, 1, None),
-    Among("ований", 28, 1, None),
-    Among("ім", -1, 1, None),
-    Among("їм", -1, 1, None),
-    Among("им", -1, 1, None),
-    Among("ого", -1, 1, None),
-    Among("ього", 36, 1, None),
-    Among("увано", -1, 1, None),
-    Among("овано", -1, 1, None),
+    Among("ішу", -1, -1, None),
+    Among("ому", -1, -1, None),
+    Among("ьому", 1, -1, None),
+    Among("іх", -1, -1, None),
+    Among("їх", -1, -1, None),
+    Among("их", -1, -1, None),
+    Among("єю", -1, -1, None),
+    Among("ею", -1, 1, None),
+    Among("ою", -1, -1, None),
+    Among("ьою", 8, -1, None),
+    Among("учі", -1, -1, None),
+    Among("ючі", -1, -1, None),
+    Among("увані", -1, -1, None),
+    Among("овані", -1, -1, None),
+    Among("ої", -1, -1, None),
+    Among("ьої", 14, -1, None),
+    Among("уча", -1, -1, None),
+    Among("юча", -1, -1, None),
+    Among("увана", -1, -1, None),
+    Among("ована", -1, -1, None),
+    Among("уче", -1, -1, None),
+    Among("юче", -1, -1, None),
+    Among("уване", -1, -1, None),
+    Among("оване", -1, -1, None),
+    Among("іми", -1, -1, None),
+    Among("їми", -1, -1, None),
+    Among("ими", -1, -1, None),
+    Among("ій", -1, -1, None),
+    Among("ий", -1, -1, None),
+    Among("учий", 28, -1, None),
+    Among("ючий", 28, -1, None),
+    Among("уваний", 28, -1, None),
+    Among("ований", 28, -1, None),
+    Among("ім", -1, -1, None),
+    Among("їм", -1, -1, None),
+    Among("им", -1, -1, None),
+    Among("ого", -1, -1, None),
+    Among("ього", 36, -1, None),
+    Among("увано", -1, -1, None),
+    Among("овано", -1, -1, None),
 ];
 
 static A_5: &'static [Among<Context>; 79] = &[
@@ -332,13 +332,13 @@ static A_7: &'static [Among<Context>; 37] = &[
 ];
 
 static A_8: &'static [Among<Context>; 7] = &[
-    Among("яр", -1, 1, None),
-    Among("ар", -1, 2, None),
-    Among("ач", -1, 1, None),
-    Among("ник", -1, 1, None),
-    Among("альник", 3, 1, None),
-    Among("ельник", 3, 1, None),
-    Among("івник", 3, 1, None),
+    Among("яр", -1, -1, None),
+    Among("ар", -1, 1, None),
+    Among("ач", -1, -1, None),
+    Among("ник", -1, -1, None),
+    Among("альник", 3, -1, None),
+    Among("ельник", 3, -1, None),
+    Among("івник", 3, -1, None),
 ];
 
 static A_9: &'static [Among<Context>; 50] = &[
@@ -461,7 +461,7 @@ static A_13: &'static [Among<Context>; 19] = &[
 
 static A_14: &'static [Among<Context>; 4] = &[
     Among("іш", -1, 1, None),
-    Among("ь", -1, 4, None),
+    Among("ь", -1, -1, None),
     Among("л", -1, 2, None),
     Among("н", -1, 3, None),
 ];
@@ -853,16 +853,13 @@ fn r_professional(env: &mut SnowballEnv, context: &mut Context) -> bool {
     env.bra = env.cursor;
     match among_var {
         1 => {
-            env.slice_del();
-        }
-        2 => {
             if !env.eq_s_b(&"к") {
                 return false;
             }
-            env.slice_del();
         }
         _ => ()
     }
+    env.slice_del();
     return true
 }
 
@@ -2217,9 +2214,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 env.bra = env.cursor;
                                 match among_var {
                                     1 => {
-                                        env.slice_del();
-                                    }
-                                    2 => {
                                         'lab64: loop {
                                             'lab65: loop {
                                                 if !env.eq_s_b(&"ж") {
@@ -2244,10 +2238,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                             }
                                             break 'lab64;
                                         }
-                                        env.slice_del();
                                     }
                                     _ => ()
                                 }
+                                env.slice_del();
                                 break 'lab62;
                             }
                             break 'lab60;
@@ -2653,7 +2647,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     if !env.eq_s_b(&"н") {
                         break 'lab107;
                     }
-                    env.slice_del();
                 }
                 2 => {
                     'lab108: loop {
@@ -2680,19 +2673,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         }
                         break 'lab108;
                     }
-                    env.slice_del();
                 }
                 3 => {
                     if !env.eq_s_b(&"н") {
                         break 'lab107;
                     }
-                    env.slice_del();
-                }
-                4 => {
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab107;
         }
         env.cursor = env.limit - v_35;

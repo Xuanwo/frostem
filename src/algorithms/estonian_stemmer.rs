@@ -113,7 +113,7 @@ static A_8: &'static [Among<Context>; 3] = &[
 ];
 
 static A_9: &'static [Among<Context>; 3] = &[
-    Among("ma", -1, 2, None),
+    Among("ma", -1, -1, None),
     Among("mai", -1, 1, None),
     Among("m", -1, 1, None),
 ];
@@ -579,16 +579,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab6;
                 }
                 env.cursor = env.limit - v_8;
-                env.slice_del();
             }
             2 => {
                 if !env.in_grouping_b(G_KI, 98, 382) {
                     break 'lab6;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab6;
     }
     env.cursor = env.limit - v_4;
@@ -825,13 +824,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         if !env.in_grouping_b(G_RV, 39, 117) {
                             break 'lab21;
                         }
-                        env.slice_del();
-                    }
-                    2 => {
-                        env.slice_del();
                     }
                     _ => ()
                 }
+                env.slice_del();
                 break 'lab21;
             }
             env.cursor = env.limit - v_22;

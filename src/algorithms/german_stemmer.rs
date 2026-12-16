@@ -53,11 +53,11 @@ static A_3: &'static [Among<Context>; 5] = &[
 ];
 
 static A_4: &'static [Among<Context>; 5] = &[
-    Among("en", -1, 1, None),
-    Among("er", -1, 1, None),
-    Among("et", -1, 3, None),
-    Among("st", -1, 2, None),
-    Among("est", 3, 1, None),
+    Among("en", -1, -1, None),
+    Among("er", -1, -1, None),
+    Among("et", -1, 2, None),
+    Among("st", -1, 1, None),
+    Among("est", 3, -1, None),
 ];
 
 static A_5: &'static [Among<Context>; 2] = &[
@@ -302,18 +302,14 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             }
             match among_var {
                 1 => {
-                    env.slice_del();
-                }
-                2 => {
                     if !env.in_grouping_b(G_st_ending, 98, 116) {
                         break 'lab15;
                     }
                     if !env.hop_back(3) {
                         break 'lab15;
                     }
-                    env.slice_del();
                 }
-                3 => {
+                2 => {
                     let v_12 = env.limit - env.cursor;
                     if !env.in_grouping_b(G_et_ending, 85, 228) {
                         break 'lab15;
@@ -331,10 +327,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         break 'lab15;
                     }
                     env.cursor = env.limit - v_13;
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab15;
         }
         env.cursor = env.limit - v_11;

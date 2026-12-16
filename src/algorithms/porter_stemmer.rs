@@ -75,25 +75,25 @@ static A_4: &'static [Among<Context>; 7] = &[
 ];
 
 static A_5: &'static [Among<Context>; 19] = &[
-    Among("ic", -1, 1, None),
-    Among("ance", -1, 1, None),
-    Among("ence", -1, 1, None),
-    Among("able", -1, 1, None),
-    Among("ible", -1, 1, None),
-    Among("ate", -1, 1, None),
-    Among("ive", -1, 1, None),
-    Among("ize", -1, 1, None),
-    Among("iti", -1, 1, None),
-    Among("al", -1, 1, None),
-    Among("ism", -1, 1, None),
-    Among("ion", -1, 2, None),
-    Among("er", -1, 1, None),
-    Among("ous", -1, 1, None),
-    Among("ant", -1, 1, None),
-    Among("ent", -1, 1, None),
-    Among("ment", 15, 1, None),
-    Among("ement", 16, 1, None),
-    Among("ou", -1, 1, None),
+    Among("ic", -1, -1, None),
+    Among("ance", -1, -1, None),
+    Among("ence", -1, -1, None),
+    Among("able", -1, -1, None),
+    Among("ible", -1, -1, None),
+    Among("ate", -1, -1, None),
+    Among("ive", -1, -1, None),
+    Among("ize", -1, -1, None),
+    Among("iti", -1, -1, None),
+    Among("al", -1, -1, None),
+    Among("ism", -1, -1, None),
+    Among("ion", -1, 1, None),
+    Among("er", -1, -1, None),
+    Among("ous", -1, -1, None),
+    Among("ant", -1, -1, None),
+    Among("ent", -1, -1, None),
+    Among("ment", 15, -1, None),
+    Among("ement", 16, -1, None),
+    Among("ou", -1, -1, None),
 ];
 
 static G_v: &'static [u8; 4] = &[17, 65, 16, 1];
@@ -421,9 +421,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         match among_var {
             1 => {
-                env.slice_del();
-            }
-            2 => {
                 'lab15: loop {
                     'lab16: loop {
                         if !env.eq_s_b(&"s") {
@@ -436,10 +433,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     }
                     break 'lab15;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab14;
     }
     env.cursor = env.limit - v_14;

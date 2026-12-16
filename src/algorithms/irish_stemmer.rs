@@ -199,16 +199,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 if i_p1 > env.cursor {
                     break 'lab3;
                 }
-                env.slice_del();
             }
             2 => {
                 if i_p2 > env.cursor {
                     break 'lab3;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab3;
     }
     env.cursor = env.limit - v_3;
@@ -264,16 +263,15 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 if i_pV > env.cursor {
                     break 'lab5;
                 }
-                env.slice_del();
             }
             2 => {
                 if i_p1 > env.cursor {
                     break 'lab5;
                 }
-                env.slice_del();
             }
             _ => ()
         }
+        env.slice_del();
         break 'lab5;
     }
     env.cursor = env.limit - v_5;

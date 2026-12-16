@@ -122,24 +122,24 @@ static A_8: &'static [Among<Context>; 9] = &[
 ];
 
 static A_9: &'static [Among<Context>; 18] = &[
-    Among("ic", -1, 1, None),
-    Among("ance", -1, 1, None),
-    Among("ence", -1, 1, None),
-    Among("able", -1, 1, None),
-    Among("ible", -1, 1, None),
-    Among("ate", -1, 1, None),
-    Among("ive", -1, 1, None),
-    Among("ize", -1, 1, None),
-    Among("iti", -1, 1, None),
-    Among("al", -1, 1, None),
-    Among("ism", -1, 1, None),
-    Among("ion", -1, 2, None),
-    Among("er", -1, 1, None),
-    Among("ous", -1, 1, None),
-    Among("ant", -1, 1, None),
-    Among("ent", -1, 1, None),
-    Among("ment", 15, 1, None),
-    Among("ement", 16, 1, None),
+    Among("ic", -1, -1, None),
+    Among("ance", -1, -1, None),
+    Among("ence", -1, -1, None),
+    Among("able", -1, -1, None),
+    Among("ible", -1, -1, None),
+    Among("ate", -1, -1, None),
+    Among("ive", -1, -1, None),
+    Among("ize", -1, -1, None),
+    Among("iti", -1, -1, None),
+    Among("al", -1, -1, None),
+    Among("ism", -1, -1, None),
+    Among("ion", -1, 1, None),
+    Among("er", -1, -1, None),
+    Among("ous", -1, -1, None),
+    Among("ant", -1, -1, None),
+    Among("ent", -1, -1, None),
+    Among("ment", 15, -1, None),
+    Among("ement", 16, -1, None),
 ];
 
 static A_10: &'static [Among<Context>; 2] = &[
@@ -741,9 +741,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             }
             match among_var {
                 1 => {
-                    env.slice_del();
-                }
-                2 => {
                     'lab33: loop {
                         'lab34: loop {
                             if !env.eq_s_b(&"s") {
@@ -756,10 +753,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         }
                         break 'lab33;
                     }
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab32;
         }
         env.cursor = env.limit - v_24;
@@ -797,7 +794,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         env.cursor = env.limit - v_26;
                         break 'lab36;
                     }
-                    env.slice_del();
                 }
                 2 => {
                     if i_p2 > env.cursor {
@@ -806,10 +802,10 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     if !env.eq_s_b(&"l") {
                         break 'lab35;
                     }
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab35;
         }
         env.cursor = env.limit - v_25;

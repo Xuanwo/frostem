@@ -215,12 +215,12 @@ static A_6: &'static [Among<Context>; 79] = &[
 ];
 
 static A_7: &'static [Among<Context>; 6] = &[
-    Among("\u{5D5}\u{5E0}\u{5D2}", -1, 1, None),
-    Among("\u{5E9}\u{5D0}\u{5E4}\u{5D8}", -1, 1, None),
-    Among("\u{5D4}\u{5F2}\u{5D8}", -1, 1, None),
-    Among("\u{5E7}\u{5F2}\u{5D8}", -1, 1, None),
-    Among("\u{5D9}\u{5E7}\u{5F2}\u{5D8}", 3, 1, None),
-    Among("\u{5DC}", -1, 2, None),
+    Among("\u{5D5}\u{5E0}\u{5D2}", -1, -1, None),
+    Among("\u{5E9}\u{5D0}\u{5E4}\u{5D8}", -1, -1, None),
+    Among("\u{5D4}\u{5F2}\u{5D8}", -1, -1, None),
+    Among("\u{5E7}\u{5F2}\u{5D8}", -1, -1, None),
+    Among("\u{5D9}\u{5E7}\u{5F2}\u{5D8}", 3, -1, None),
+    Among("\u{5DC}", -1, 1, None),
 ];
 
 static A_8: &'static [Among<Context>; 9] = &[
@@ -746,16 +746,13 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             }
             match among_var {
                 1 => {
-                    env.slice_del();
-                }
-                2 => {
                     if !env.in_grouping_b(G_consonant, 1489, 1520) {
                         break 'lab27;
                     }
-                    env.slice_del();
                 }
                 _ => ()
             }
+            env.slice_del();
             break 'lab27;
         }
         env.cursor = env.limit - v_17;

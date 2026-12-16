@@ -27,8 +27,8 @@ static A_0: &'static [Among<Context>; 11] = &[
 ];
 
 static A_1: &'static [Among<Context>; 2] = &[
-    Among("\u{645}\u{6CC}\u{200C}", -1, 2, None),
-    Among("\u{646}\u{645}\u{6CC}\u{200C}", -1, 1, None),
+    Among("\u{645}\u{6CC}\u{200C}", -1, 1, None),
+    Among("\u{646}\u{645}\u{6CC}\u{200C}", -1, -1, None),
 ];
 
 static A_2: &'static [Among<Context>; 4] = &[
@@ -198,14 +198,11 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         match among_var {
             1 => {
-                b_saw_present_prefix = true;
-            }
-            2 => {
                 env.slice_del();
-                b_saw_present_prefix = true;
             }
             _ => ()
         }
+        b_saw_present_prefix = true;
         break 'lab3;
     }
     env.cursor = v_3;
