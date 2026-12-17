@@ -1311,9 +1311,6 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         break 'lab53;
     }
     env.cursor = env.limit - v_30;
-    env.cursor = env.limit_backward;
-    env.limit_backward = env.cursor;
-    env.cursor = env.limit;
     let v_31 = env.limit - env.cursor;
     'lab54: loop {
         env.ket = env.cursor;

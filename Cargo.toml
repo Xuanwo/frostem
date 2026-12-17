@@ -1,6 +1,6 @@
 [package]
 name = "frostem"
-version = "2.20261213.2"
+version = "2.20261217.0"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Xuanwo <github@xuanwo.io>"]

@@ -12,7 +12,7 @@ use snowball::Among;
 struct Context {
 }
 
-static A_0: &'static [Among<Context>; 11] = &[
+static A_0: &'static [Among<Context>; 13] = &[
     Among("", -1, 7, None),
     Among(" ", 0, 6, None),
     Among("\u{623}", 0, 4, None),
@@ -22,6 +22,8 @@ static A_0: &'static [Among<Context>; 11] = &[
     Among("\u{629}", 0, 3, None),
     Among("\u{643}", 0, 1, None),
     Among("\u{64A}", 0, 2, None),
+    Among("\u{654}", 0, 6, None),
+    Among("\u{6C0}", 0, 3, None),
     Among("\u{6C1}", 0, 3, None),
     Among("\u{200D}", 0, 6, None),
 ];
@@ -79,7 +81,13 @@ static A_4: &'static [Among<Context>; 2] = &[
     Among("\u{627}\u{62E}\u{628}\u{627}\u{631}", -1, 1, None),
 ];
 
-static A_5: &'static [Among<Context>; 22] = &[
+static A_5: &'static [Among<Context>; 3] = &[
+    Among("", -1, 2, None),
+    Among("\u{646}", 0, 1, None),
+    Among("\u{631}", 0, 1, None),
+];
+
+static A_6: &'static [Among<Context>; 22] = &[
     Among("\u{627}\u{645}", -1, 1, None),
     Among("\u{6CC}\u{646}", -1, 1, None),
     Among("\u{62A}\u{631}\u{6CC}\u{646}", 1, 1, None),
@@ -92,7 +100,7 @@ static A_5: &'static [Among<Context>; 22] = &[
     Among("\u{627}\u{646}\u{6CC}", -1, 2, None),
     Among("\u{6CC}\u{6CC}", -1, 1, None),
     Among("\u{647}\u{627}\u{6CC}", -1, 1, None),
-    Among("\u{6AF}\u{6CC}", -1, 1, None),
+    Among("\u{6AF}\u{6CC}", -1, 3, None),
     Among("\u{647}\u{627}", -1, 1, None),
     Among("\u{646}\u{627}\u{6A9}", -1, 1, None),
     Among("\u{6CC}\u{62A}", -1, 1, None),
@@ -100,34 +108,34 @@ static A_5: &'static [Among<Context>; 22] = &[
     Among("\u{645}\u{646}\u{62F}", -1, 1, None),
     Among("\u{648}\u{627}\u{631}", -1, 1, None),
     Among("\u{6AF}\u{627}\u{631}", -1, 1, None),
-    Among("\u{62A}\u{631}", -1, 3, None),
+    Among("\u{62A}\u{631}", -1, 4, None),
     Among("\u{627}\u{634}", -1, 1, None),
 ];
 
-static A_6: &'static [Among<Context>; 8] = &[
-    Among("\u{6CC}\u{645}", -1, -1, None),
-    Among("\u{627}\u{6CC}\u{645}", 0, -1, None),
-    Among("\u{627}\u{6CC}", -1, -1, None),
-    Among("\u{627}\u{633}\u{62A}", -1, -1, None),
-    Among("\u{627}\u{646}\u{62F}", -1, -1, None),
-    Among("\u{6CC}\u{62F}", -1, -1, None),
-    Among("\u{627}\u{6CC}\u{62F}", 5, -1, None),
-    Among("\u{627}\u{633}", -1, -1, None),
-];
-
-static A_7: &'static [Among<Context>; 12] = &[
-    Among("\u{645}", -1, 1, None),
-    Among("\u{6CC}\u{645}", 0, 1, None),
-    Among("\u{627}\u{645}", 0, 1, None),
-    Among("\u{631}\u{641}\u{62A}\u{645}", 0, 2, None),
+static A_7: &'static [Among<Context>; 14] = &[
+    Among("\u{6CC}\u{645}", -1, 1, None),
+    Among("\u{627}\u{6CC}\u{645}", 0, 1, None),
+    Among("\u{631}\u{641}\u{62A}\u{645}", -1, 2, None),
     Among("\u{627}\u{646}", -1, 3, None),
     Among("\u{62A}\u{647}", -1, 5, None),
     Among("\u{62F}\u{647}", -1, 4, None),
-    Among("\u{646}\u{62F}\u{647}", 6, 3, None),
+    Among("\u{646}\u{62F}\u{647}", 5, 3, None),
+    Among("\u{627}\u{6CC}", -1, 1, None),
     Among("\u{631}\u{641}\u{62A}\u{6CC}", -1, 2, None),
-    Among("\u{62F}", -1, 1, None),
-    Among("\u{627}\u{646}\u{62F}", 9, 1, None),
-    Among("\u{6CC}\u{62F}", 9, 1, None),
+    Among("\u{627}\u{633}\u{62A}", -1, 1, None),
+    Among("\u{627}\u{646}\u{62F}", -1, 1, None),
+    Among("\u{6CC}\u{62F}", -1, 1, None),
+    Among("\u{627}\u{6CC}\u{62F}", 11, 1, None),
+    Among("\u{627}\u{633}", -1, 1, None),
+];
+
+static A_8: &'static [Among<Context>; 6] = &[
+    Among("\u{645}", -1, -1, None),
+    Among("\u{6CC}\u{645}", 0, -1, None),
+    Among("\u{627}\u{645}", 0, -1, None),
+    Among("\u{62F}", -1, -1, None),
+    Among("\u{627}\u{646}\u{62F}", 3, -1, None),
+    Among("\u{6CC}\u{62F}", 3, -1, None),
 ];
 
 pub fn stem(env: &mut SnowballEnv) -> bool {
@@ -316,46 +324,19 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             break 'lab17;
                         }
                         env.cursor = env.limit - v_13;
-                        'lab19: loop {
-                            env.ket = env.cursor;
-                            if !env.eq_s_b(&"\u{6CC}") {
-                                break 'lab19;
-                            }
-                            env.bra = env.cursor;
-                            if !env.eq_s_b(&"\u{6AF}") {
-                                break 'lab19;
-                            }
-                            if i_p1 > env.cursor {
-                                break 'lab19;
-                            }
-                            'lab20: loop {
-                                'lab21: loop {
-                                    if !env.eq_s_b(&"\u{646}") {
-                                        break 'lab21;
-                                    }
-                                    break 'lab20;
-                                }
-                                if !env.eq_s_b(&"\u{631}") {
-                                    break 'lab19;
-                                }
-                                break 'lab20;
-                            }
-                            env.slice_del();
-                            break 'lab17;
-                        }
-                        env.cursor = env.limit - v_13;
                         if env.cursor < i_p1 {
                             break 'lab16;
                         }
                         let v_14 = env.limit_backward;
                         env.limit_backward = i_p1;
                         env.ket = env.cursor;
-                        among_var = env.find_among_b(A_5, context);
+                        among_var = env.find_among_b(A_6, context);
                         if among_var == 0 {
                             env.limit_backward = v_14;
                             break 'lab16;
                         }
                         env.bra = env.cursor;
+                        env.limit_backward = v_14;
                         match among_var {
                             1 => {
                                 env.slice_del();
@@ -364,78 +345,95 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                                 env.slice_from("\u{627}\u{646}");
                             }
                             3 => {
-                                if env.cursor <= env.limit_backward {
-                                    env.limit_backward = v_14;
+                                if (env.cursor - 1 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 134 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 177 as u8)) {among_var = 2;}
+                                else {
+                                    among_var = env.find_among_b(A_5, context);
+                                }
+                                match among_var {
+                                    1 => {
+                                        env.slice_from("\u{6AF}");
+                                    }
+                                    2 => {
+                                        env.slice_del();
+                                    }
+                                    _ => ()
+                                }
+                            }
+                            4 => {
+                                if env.cursor == i_p1 {
                                     break 'lab16;
                                 }
                                 env.slice_del();
                             }
                             _ => ()
                         }
-                        env.limit_backward = v_14;
                         break 'lab17;
                     }
                     break 'lab15;
                 }
                 env.cursor = env.limit - v_12;
-                'lab22: loop {
+                'lab19: loop {
                     let v_15 = env.limit - env.cursor;
-                    'lab23: loop {
+                    'lab20: loop {
                         env.ket = env.cursor;
-                        if env.find_among_b(A_6, context) == 0 {
-                            break 'lab23;
+                        among_var = env.find_among_b(A_7, context);
+                        if among_var == 0 {
+                            break 'lab20;
                         }
                         env.bra = env.cursor;
-                        if i_p1 > env.cursor {
-                            break 'lab23;
+                        match among_var {
+                            1 => {
+                                if i_p1 > env.cursor {
+                                    break 'lab20;
+                                }
+                                env.slice_del();
+                            }
+                            2 => {
+                                env.slice_from("\u{631}\u{641}\u{62A}");
+                            }
+                            3 => {
+                                if i_p1 > env.cursor {
+                                    break 'lab20;
+                                }
+                                env.slice_del();
+                                b_remove_verb_person_endings = true;
+                            }
+                            4 => {
+                                if env.cursor <= env.limit_backward {
+                                    break 'lab20;
+                                }
+                                env.slice_from("\u{62F}");
+                                b_remove_verb_person_endings = true;
+                            }
+                            5 => {
+                                if env.cursor <= env.limit_backward {
+                                    break 'lab20;
+                                }
+                                env.slice_from("\u{62A}");
+                                b_remove_verb_person_endings = true;
+                            }
+                            _ => ()
                         }
-                        env.slice_del();
-                        break 'lab22;
+                        break 'lab19;
                     }
                     env.cursor = env.limit - v_15;
+                    if !b_remove_verb_person_endings {
+                        break 'lab11;
+                    }
                     env.ket = env.cursor;
-                    among_var = env.find_among_b(A_7, context);
-                    if among_var == 0 {
+                    if (env.cursor - 1 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 133 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 175 as u8)) {
+                        break 'lab11;
+                    }
+
+                    if env.find_among_b(A_8, context) == 0 {
                         break 'lab11;
                     }
                     env.bra = env.cursor;
-                    match among_var {
-                        1 => {
-                            if !b_remove_verb_person_endings {
-                                break 'lab11;
-                            }
-                            if i_p1 > env.cursor {
-                                break 'lab11;
-                            }
-                            env.slice_del();
-                        }
-                        2 => {
-                            env.slice_from("\u{631}\u{641}\u{62A}");
-                        }
-                        3 => {
-                            if i_p1 > env.cursor {
-                                break 'lab11;
-                            }
-                            env.slice_del();
-                            b_remove_verb_person_endings = true;
-                        }
-                        4 => {
-                            if env.cursor <= env.limit_backward {
-                                break 'lab11;
-                            }
-                            env.slice_from("\u{62F}");
-                            b_remove_verb_person_endings = true;
-                        }
-                        5 => {
-                            if env.cursor <= env.limit_backward {
-                                break 'lab11;
-                            }
-                            env.slice_from("\u{62A}");
-                            b_remove_verb_person_endings = true;
-                        }
-                        _ => ()
+                    if i_p1 > env.cursor {
+                        break 'lab11;
                     }
-                    break 'lab22;
+                    env.slice_del();
+                    break 'lab19;
                 }
                 break 'lab15;
             }
