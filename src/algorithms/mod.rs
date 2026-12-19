@@ -6,6 +6,9 @@ pub mod arabic_stemmer;
 #[cfg(feature = "armenian")]
 pub mod armenian_stemmer;
 
+#[cfg(feature = "azerbaijani")]
+pub mod azerbaijani_stemmer;
+
 #[cfg(feature = "basque")]
 pub mod basque_stemmer;
 

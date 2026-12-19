@@ -12,6 +12,8 @@ pub(crate) fn stem_fn(algorithm: Algorithm) -> StemFn {
         Algorithm::Arabic => algorithms::arabic_stemmer::stem,
         #[cfg(feature = "armenian")]
         Algorithm::Armenian => algorithms::armenian_stemmer::stem,
+        #[cfg(feature = "azerbaijani")]
+        Algorithm::Azerbaijani => algorithms::azerbaijani_stemmer::stem,
         #[cfg(feature = "basque")]
         Algorithm::Basque => algorithms::basque_stemmer::stem,
         #[cfg(feature = "catalan")]

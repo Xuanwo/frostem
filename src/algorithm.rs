@@ -35,6 +35,11 @@ pub enum Algorithm {
     /// Enabled by the `armenian` Cargo feature. Canonical id: `"armenian"`.
     #[cfg(feature = "armenian")]
     Armenian,
+    /// `azerbaijani` Snowball stemmer.
+    ///
+    /// Enabled by the `azerbaijani` Cargo feature. Canonical id: `"azerbaijani"`.
+    #[cfg(feature = "azerbaijani")]
+    Azerbaijani,
     /// `basque` Snowball stemmer.
     ///
     /// Enabled by the `basque` Cargo feature. Canonical id: `"basque"`.
@@ -241,6 +246,8 @@ impl Algorithm {
             Self::Arabic => "arabic",
             #[cfg(feature = "armenian")]
             Self::Armenian => "armenian",
+            #[cfg(feature = "azerbaijani")]
+            Self::Azerbaijani => "azerbaijani",
             #[cfg(feature = "basque")]
             Self::Basque => "basque",
             #[cfg(feature = "catalan")]
@@ -336,6 +343,8 @@ impl Algorithm {
             Self::Arabic,
             #[cfg(feature = "armenian")]
             Self::Armenian,
+            #[cfg(feature = "azerbaijani")]
+            Self::Azerbaijani,
             #[cfg(feature = "basque")]
             Self::Basque,
             #[cfg(feature = "catalan")]
@@ -447,6 +456,12 @@ impl Algorithm {
             "arm" => Ok(Self::Armenian),
             #[cfg(feature = "armenian")]
             "armenian" => Ok(Self::Armenian),
+            #[cfg(feature = "azerbaijani")]
+            "az" => Ok(Self::Azerbaijani),
+            #[cfg(feature = "azerbaijani")]
+            "aze" => Ok(Self::Azerbaijani),
+            #[cfg(feature = "azerbaijani")]
+            "azerbaijani" => Ok(Self::Azerbaijani),
             #[cfg(feature = "basque")]
             "baq" => Ok(Self::Basque),
             #[cfg(feature = "basque")]

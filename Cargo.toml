@@ -1,6 +1,6 @@
 [package]
 name = "frostem"
-version = "2.20261218.0"
+version = "3.20261219.0"
 edition = "2021"
 rust-version = "1.70"
 authors = ["Xuanwo <github@xuanwo.io>"]
@@ -30,6 +30,7 @@ default = ["all"]
 all = [
     "arabic",
     "armenian",
+    "azerbaijani",
     "basque",
     "catalan",
     "czech",
@@ -70,6 +71,7 @@ all = [
 ]
 arabic = []
 armenian = []
+azerbaijani = []
 basque = []
 catalan = []
 czech = []
