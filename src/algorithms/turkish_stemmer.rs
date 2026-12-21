@@ -12,7 +12,18 @@ use snowball::Among;
 struct Context {
 }
 
-static A_0: &'static [Among<Context>; 10] = &[
+static A_0: &'static [Among<Context>; 8] = &[
+    Among("a", -1, 1, None),
+    Among("e", -1, 2, None),
+    Among("i", -1, 4, None),
+    Among("o", -1, 5, None),
+    Among("u", -1, 5, None),
+    Among("ı", -1, 3, None),
+    Among("ö", -1, 6, None),
+    Among("ü", -1, 6, None),
+];
+
+static A_1: &'static [Among<Context>; 10] = &[
     Among("m", -1, -1, None),
     Among("n", -1, -1, None),
     Among("miz", -1, -1, None),
@@ -25,105 +36,105 @@ static A_0: &'static [Among<Context>; 10] = &[
     Among("nüz", -1, -1, None),
 ];
 
-static A_1: &'static [Among<Context>; 2] = &[
+static A_2: &'static [Among<Context>; 2] = &[
     Among("leri", -1, -1, None),
     Among("ları", -1, -1, None),
 ];
 
-static A_2: &'static [Among<Context>; 4] = &[
+static A_3: &'static [Among<Context>; 4] = &[
     Among("ni", -1, -1, None),
     Among("nu", -1, -1, None),
     Among("nı", -1, -1, None),
     Among("nü", -1, -1, None),
 ];
 
-static A_3: &'static [Among<Context>; 4] = &[
+static A_4: &'static [Among<Context>; 4] = &[
     Among("in", -1, -1, None),
     Among("un", -1, -1, None),
     Among("ın", -1, -1, None),
     Among("ün", -1, -1, None),
 ];
 
-static A_5: &'static [Among<Context>; 2] = &[
+static A_6: &'static [Among<Context>; 2] = &[
     Among("na", -1, -1, None),
     Among("ne", -1, -1, None),
 ];
 
-static A_6: &'static [Among<Context>; 4] = &[
+static A_7: &'static [Among<Context>; 4] = &[
     Among("da", -1, -1, None),
     Among("ta", -1, -1, None),
     Among("de", -1, -1, None),
     Among("te", -1, -1, None),
 ];
 
-static A_7: &'static [Among<Context>; 2] = &[
+static A_8: &'static [Among<Context>; 2] = &[
     Among("nda", -1, -1, None),
     Among("nde", -1, -1, None),
 ];
 
-static A_8: &'static [Among<Context>; 4] = &[
+static A_9: &'static [Among<Context>; 4] = &[
     Among("dan", -1, -1, None),
     Among("tan", -1, -1, None),
     Among("den", -1, -1, None),
     Among("ten", -1, -1, None),
 ];
 
-static A_9: &'static [Among<Context>; 2] = &[
+static A_10: &'static [Among<Context>; 2] = &[
     Among("ndan", -1, -1, None),
     Among("nden", -1, -1, None),
 ];
 
-static A_10: &'static [Among<Context>; 2] = &[
+static A_11: &'static [Among<Context>; 2] = &[
     Among("la", -1, -1, None),
     Among("le", -1, -1, None),
 ];
 
-static A_11: &'static [Among<Context>; 2] = &[
+static A_12: &'static [Among<Context>; 2] = &[
     Among("ca", -1, -1, None),
     Among("ce", -1, -1, None),
 ];
 
-static A_12: &'static [Among<Context>; 4] = &[
+static A_13: &'static [Among<Context>; 4] = &[
     Among("im", -1, -1, None),
     Among("um", -1, -1, None),
     Among("ım", -1, -1, None),
     Among("üm", -1, -1, None),
 ];
 
-static A_13: &'static [Among<Context>; 4] = &[
+static A_14: &'static [Among<Context>; 4] = &[
     Among("sin", -1, -1, None),
     Among("sun", -1, -1, None),
     Among("sın", -1, -1, None),
     Among("sün", -1, -1, None),
 ];
 
-static A_14: &'static [Among<Context>; 4] = &[
+static A_15: &'static [Among<Context>; 4] = &[
     Among("iz", -1, -1, None),
     Among("uz", -1, -1, None),
     Among("ız", -1, -1, None),
     Among("üz", -1, -1, None),
 ];
 
-static A_15: &'static [Among<Context>; 4] = &[
+static A_16: &'static [Among<Context>; 4] = &[
     Among("siniz", -1, -1, None),
     Among("sunuz", -1, -1, None),
     Among("sınız", -1, -1, None),
     Among("sünüz", -1, -1, None),
 ];
 
-static A_16: &'static [Among<Context>; 2] = &[
+static A_17: &'static [Among<Context>; 2] = &[
     Among("lar", -1, -1, None),
     Among("ler", -1, -1, None),
 ];
 
-static A_17: &'static [Among<Context>; 4] = &[
+static A_18: &'static [Among<Context>; 4] = &[
     Among("niz", -1, -1, None),
     Among("nuz", -1, -1, None),
     Among("nız", -1, -1, None),
     Among("nüz", -1, -1, None),
 ];
 
-static A_18: &'static [Among<Context>; 8] = &[
+static A_19: &'static [Among<Context>; 8] = &[
     Among("dir", -1, -1, None),
     Among("tir", -1, -1, None),
     Among("dur", -1, -1, None),
@@ -134,12 +145,12 @@ static A_18: &'static [Among<Context>; 8] = &[
     Among("tür", -1, -1, None),
 ];
 
-static A_19: &'static [Among<Context>; 2] = &[
+static A_20: &'static [Among<Context>; 2] = &[
     Among("casına", -1, -1, None),
     Among("cesine", -1, -1, None),
 ];
 
-static A_20: &'static [Among<Context>; 32] = &[
+static A_21: &'static [Among<Context>; 32] = &[
     Among("di", -1, -1, None),
     Among("ti", -1, -1, None),
     Among("dik", -1, -1, None),
@@ -174,7 +185,7 @@ static A_20: &'static [Among<Context>; 32] = &[
     Among("tü", -1, -1, None),
 ];
 
-static A_21: &'static [Among<Context>; 8] = &[
+static A_22: &'static [Among<Context>; 8] = &[
     Among("sa", -1, -1, None),
     Among("se", -1, -1, None),
     Among("sak", -1, -1, None),
@@ -185,14 +196,14 @@ static A_21: &'static [Among<Context>; 8] = &[
     Among("sen", -1, -1, None),
 ];
 
-static A_22: &'static [Among<Context>; 4] = &[
+static A_23: &'static [Among<Context>; 4] = &[
     Among("miş", -1, -1, None),
     Among("muş", -1, -1, None),
     Among("mış", -1, -1, None),
     Among("müş", -1, -1, None),
 ];
 
-static A_23: &'static [Among<Context>; 4] = &[
+static A_24: &'static [Among<Context>; 4] = &[
     Among("b", -1, 1, None),
     Among("c", -1, 2, None),
     Among("d", -1, 3, None),
@@ -216,89 +227,47 @@ static G_vowel5: &'static [u8; 1] = &[65];
 static G_vowel6: &'static [u8; 1] = &[65];
 
 fn r_check_vowel_harmony(env: &mut SnowballEnv, context: &mut Context) -> bool {
+    let mut among_var;
     let v_1 = env.limit - env.cursor;
     if !env.go_out_grouping_b(G_vowel, 97, 305) {
         return false;
     }
-    'lab0: loop {
-        let v_2 = env.limit - env.cursor;
-        'lab1: loop {
-            if !env.eq_s_b(&"a") {
-                break 'lab1;
-            }
+    among_var = env.find_among_b(A_0, context);
+    if among_var == 0 {
+        return false;
+    }
+    match among_var {
+        1 => {
             if !env.go_out_grouping_b(G_vowel1, 97, 305) {
-                break 'lab1;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab2: loop {
-            if !env.eq_s_b(&"e") {
-                break 'lab2;
-            }
+        2 => {
             if !env.go_out_grouping_b(G_vowel2, 101, 252) {
-                break 'lab2;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab3: loop {
-            if !env.eq_s_b(&"ı") {
-                break 'lab3;
-            }
+        3 => {
             if !env.go_out_grouping_b(G_vowel3, 97, 305) {
-                break 'lab3;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab4: loop {
-            if !env.eq_s_b(&"i") {
-                break 'lab4;
-            }
+        4 => {
             if !env.go_out_grouping_b(G_vowel4, 101, 105) {
-                break 'lab4;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab5: loop {
-            if !env.eq_s_b(&"o") {
-                break 'lab5;
-            }
+        5 => {
             if !env.go_out_grouping_b(G_vowel5, 111, 117) {
-                break 'lab5;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab6: loop {
-            if !env.eq_s_b(&"ö") {
-                break 'lab6;
-            }
+        6 => {
             if !env.go_out_grouping_b(G_vowel6, 246, 252) {
-                break 'lab6;
+                return false;
             }
-            break 'lab0;
         }
-        env.cursor = env.limit - v_2;
-        'lab7: loop {
-            if !env.eq_s_b(&"u") {
-                break 'lab7;
-            }
-            if !env.go_out_grouping_b(G_vowel5, 111, 117) {
-                break 'lab7;
-            }
-            break 'lab0;
-        }
-        env.cursor = env.limit - v_2;
-        if !env.eq_s_b(&"ü") {
-            return false;
-        }
-        if !env.go_out_grouping_b(G_vowel6, 246, 252) {
-            return false;
-        }
-        break 'lab0;
+        _ => ()
     }
     env.cursor = env.limit - v_1;
     return true
@@ -379,7 +348,7 @@ fn r_mark_possessives(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_0, context) == 0 {
+    if env.find_among_b(A_1, context) == 0 {
         return false;
     }
     'lab0: loop {
@@ -462,7 +431,7 @@ fn r_mark_lArI(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_1, context) != 0;
+    return env.find_among_b(A_2, context) != 0;
 }
 
 fn r_mark_nUn(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -473,7 +442,7 @@ fn r_mark_nUn(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_3, context) == 0 {
+    if env.find_among_b(A_4, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_n_consonant(env, context);
@@ -487,7 +456,7 @@ fn r_mark_DA(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_6, context) != 0;
+    return env.find_among_b(A_7, context) != 0;
 }
 
 fn r_mark_ndA(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -498,7 +467,7 @@ fn r_mark_ndA(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_7, context) != 0;
+    return env.find_among_b(A_8, context) != 0;
 }
 
 fn r_mark_yUm(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -509,7 +478,7 @@ fn r_mark_yUm(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_12, context) == 0 {
+    if env.find_among_b(A_13, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_y_consonant(env, context);
@@ -523,7 +492,7 @@ fn r_mark_sUn(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_13, context) != 0;
+    return env.find_among_b(A_14, context) != 0;
 }
 
 fn r_mark_yUz(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -534,7 +503,7 @@ fn r_mark_yUz(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_14, context) == 0 {
+    if env.find_among_b(A_15, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_y_consonant(env, context);
@@ -545,7 +514,7 @@ fn r_mark_sUnUz(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_15, context) != 0;
+    return env.find_among_b(A_16, context) != 0;
 }
 
 fn r_mark_lAr(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -556,7 +525,7 @@ fn r_mark_lAr(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_16, context) != 0;
+    return env.find_among_b(A_17, context) != 0;
 }
 
 fn r_mark_DUr(env: &mut SnowballEnv, context: &mut Context) -> bool {
@@ -567,14 +536,14 @@ fn r_mark_DUr(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    return env.find_among_b(A_18, context) != 0;
+    return env.find_among_b(A_19, context) != 0;
 }
 
 fn r_mark_yDU(env: &mut SnowballEnv, context: &mut Context) -> bool {
     if !r_check_vowel_harmony(env, context) {
         return false;
     }
-    if env.find_among_b(A_20, context) == 0 {
+    if env.find_among_b(A_21, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_y_consonant(env, context);
@@ -585,7 +554,7 @@ fn r_mark_ysA(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_21, context) == 0 {
+    if env.find_among_b(A_22, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_y_consonant(env, context);
@@ -599,7 +568,7 @@ fn r_mark_ymUs_(env: &mut SnowballEnv, context: &mut Context) -> bool {
         return false;
     }
 
-    if env.find_among_b(A_22, context) == 0 {
+    if env.find_among_b(A_23, context) == 0 {
         return false;
     }
     return r_mark_suffix_with_optional_y_consonant(env, context);
@@ -900,7 +869,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab15;
                 }
 
-                if env.find_among_b(A_19, context) == 0 {
+                if env.find_among_b(A_20, context) == 0 {
                     break 'lab15;
                 }
                 'lab16: loop {
@@ -1000,7 +969,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab28;
                 }
 
-                if env.find_among_b(A_17, context) == 0 {
+                if env.find_among_b(A_18, context) == 0 {
                     break 'lab28;
                 }
                 'lab29: loop {
@@ -1157,7 +1126,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab48;
                 }
 
-                if env.find_among_b(A_11, context) == 0 {
+                if env.find_among_b(A_12, context) == 0 {
                     break 'lab48;
                 }
                 if !r_mark_suffix_with_optional_n_consonant(env, context) {
@@ -1251,7 +1220,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         break 'lab56;
                     }
 
-                    if env.find_among_b(A_5, context) == 0 {
+                    if env.find_among_b(A_6, context) == 0 {
                         break 'lab56;
                     }
                     break 'lab57;
@@ -1311,7 +1280,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             break 'lab65;
                         }
 
-                        if env.find_among_b(A_9, context) == 0 {
+                        if env.find_among_b(A_10, context) == 0 {
                             break 'lab65;
                         }
                         break 'lab64;
@@ -1320,7 +1289,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     if !r_check_vowel_harmony(env, context) {
                         break 'lab63;
                     }
-                    if env.find_among_b(A_2, context) == 0 {
+                    if env.find_among_b(A_3, context) == 0 {
                         break 'lab63;
                     }
                     break 'lab64;
@@ -1368,7 +1337,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab69;
                 }
 
-                if env.find_among_b(A_8, context) == 0 {
+                if env.find_among_b(A_9, context) == 0 {
                     break 'lab69;
                 }
                 env.bra = env.cursor;
@@ -1448,7 +1417,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                         break 'lab76;
                     }
 
-                    if env.find_among_b(A_10, context) == 0 {
+                    if env.find_among_b(A_11, context) == 0 {
                         break 'lab76;
                     }
                     if !r_mark_suffix_with_optional_y_consonant(env, context) {
@@ -1771,7 +1740,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
     let v_50 = env.limit - env.cursor;
     'lab116: loop {
         env.ket = env.cursor;
-        among_var = env.find_among_b(A_23, context);
+        among_var = env.find_among_b(A_24, context);
         if among_var == 0 {
             break 'lab116;
         }
