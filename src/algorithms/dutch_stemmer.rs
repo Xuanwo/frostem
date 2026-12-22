@@ -392,36 +392,30 @@ fn r_measure(env: &mut SnowballEnv, context: &mut Context) -> bool {
     context.i_p2 = env.limit;
     let v_1 = env.cursor;
     'lab0: loop {
-        'replab1: loop{
-            'lab2: for _ in 0..1 {
-                if !env.out_grouping(G_v, 97, 252) {
-                    break 'lab2;
-                }
-                continue 'replab1;
-            }
-            break 'replab1;
+        if !env.go_out_grouping(G_v, 97, 252) {
+            break 'lab0;
         }
         let mut v_2 = 1;
-        'replab3: loop{
+        'replab1: loop{
             let v_3 = env.cursor;
-            'lab4: for _ in 0..1 {
-                'lab5: loop {
-                    'lab6: loop {
+            'lab2: for _ in 0..1 {
+                'lab3: loop {
+                    'lab4: loop {
                         if !env.eq_s(&"ij") {
-                            break 'lab6;
+                            break 'lab4;
                         }
-                        break 'lab5;
+                        break 'lab3;
                     }
                     if !env.in_grouping(G_v, 97, 252) {
-                        break 'lab4;
+                        break 'lab2;
                     }
-                    break 'lab5;
+                    break 'lab3;
                 }
                 v_2 -= 1;
-                continue 'replab3;
+                continue 'replab1;
             }
             env.cursor = v_3;
-            break 'replab3;
+            break 'replab1;
         }
         if v_2 > 0 {
             break 'lab0;
@@ -430,36 +424,30 @@ fn r_measure(env: &mut SnowballEnv, context: &mut Context) -> bool {
             break 'lab0;
         }
         context.i_p1 = env.cursor;
-        'replab7: loop{
-            'lab8: for _ in 0..1 {
-                if !env.out_grouping(G_v, 97, 252) {
-                    break 'lab8;
-                }
-                continue 'replab7;
-            }
-            break 'replab7;
+        if !env.go_out_grouping(G_v, 97, 252) {
+            break 'lab0;
         }
         let mut v_4 = 1;
-        'replab9: loop{
+        'replab5: loop{
             let v_5 = env.cursor;
-            'lab10: for _ in 0..1 {
-                'lab11: loop {
-                    'lab12: loop {
+            'lab6: for _ in 0..1 {
+                'lab7: loop {
+                    'lab8: loop {
                         if !env.eq_s(&"ij") {
-                            break 'lab12;
+                            break 'lab8;
                         }
-                        break 'lab11;
+                        break 'lab7;
                     }
                     if !env.in_grouping(G_v, 97, 252) {
-                        break 'lab10;
+                        break 'lab6;
                     }
-                    break 'lab11;
+                    break 'lab7;
                 }
                 v_4 -= 1;
-                continue 'replab9;
+                continue 'replab5;
             }
             env.cursor = v_5;
-            break 'replab9;
+            break 'replab5;
         }
         if v_4 > 0 {
             break 'lab0;

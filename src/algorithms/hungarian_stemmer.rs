@@ -255,40 +255,43 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
     let mut among_var;
     let mut i_p1 : i32;
     let v_1 = env.cursor;
+    if !env.go_out_grouping(G_v, 97, 369) {
+        return false;
+    }
     'lab0: loop {
-        i_p1 = env.limit;
         'lab1: loop {
-            let v_2 = env.cursor;
-            'lab2: loop {
-                if !env.in_grouping(G_v, 97, 369) {
-                    break 'lab2;
-                }
-                let v_3 = env.cursor;
-                'lab3: loop {
-                    if !env.go_in_grouping(G_v, 97, 369) {
-                        break 'lab3;
-                    }
-                    env.next_char();
-                    i_p1 = env.cursor;
-                    break 'lab3;
-                }
-                env.cursor = v_3;
+            if env.cursor != 0 {
                 break 'lab1;
             }
-            env.cursor = v_2;
-            if !env.go_out_grouping(G_v, 97, 369) {
-                break 'lab0;
-            }
-            env.next_char();
-            i_p1 = env.cursor;
-            break 'lab1;
+            break 'lab0;
         }
+        if env.cursor >= env.limit {
+            return false;
+        }
+        env.next_char();
         break 'lab0;
     }
+    'lab2: loop {
+        'lab3: loop {
+            if env.cursor == 0 {
+                break 'lab3;
+            }
+            break 'lab2;
+        }
+        if !env.go_in_grouping(G_v, 97, 369) {
+            return false;
+        }
+        env.next_char();
+        break 'lab2;
+    }
+    if env.cursor >= env.limit {
+        return false;
+    }
+    i_p1 = env.cursor;
     env.cursor = v_1;
     env.limit_backward = env.cursor;
     env.cursor = env.limit;
-    let v_4 = env.limit - env.cursor;
+    let v_2 = env.limit - env.cursor;
     'lab4: loop {
         env.ket = env.cursor;
         if (env.cursor - 1 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 108 as u8) {
@@ -311,8 +314,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab4;
     }
-    env.cursor = env.limit - v_4;
-    let v_5 = env.limit - env.cursor;
+    env.cursor = env.limit - v_2;
+    let v_3 = env.limit - env.cursor;
     'lab5: loop {
         env.ket = env.cursor;
         if env.find_among_b(A_3, context) == 0 {
@@ -347,8 +350,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab5;
     }
-    env.cursor = env.limit - v_5;
-    let v_6 = env.limit - env.cursor;
+    env.cursor = env.limit - v_3;
+    let v_4 = env.limit - env.cursor;
     'lab6: loop {
         env.ket = env.cursor;
         if (env.cursor - 2 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 110 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 116 as u8)) {
@@ -374,8 +377,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab6;
     }
-    env.cursor = env.limit - v_6;
-    let v_7 = env.limit - env.cursor;
+    env.cursor = env.limit - v_4;
+    let v_5 = env.limit - env.cursor;
     'lab7: loop {
         env.ket = env.cursor;
         if (env.cursor - 3 <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 108 as u8) {
@@ -404,8 +407,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab7;
     }
-    env.cursor = env.limit - v_7;
-    let v_8 = env.limit - env.cursor;
+    env.cursor = env.limit - v_5;
+    let v_6 = env.limit - env.cursor;
     'lab8: loop {
         env.ket = env.cursor;
         if (env.cursor - 1 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 161 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 169 as u8)) {
@@ -428,8 +431,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab8;
     }
-    env.cursor = env.limit - v_8;
-    let v_9 = env.limit - env.cursor;
+    env.cursor = env.limit - v_6;
+    let v_7 = env.limit - env.cursor;
     'lab9: loop {
         env.ket = env.cursor;
         if (env.cursor - 1 <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 105 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 169 as u8)) {
@@ -458,8 +461,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab9;
     }
-    env.cursor = env.limit - v_9;
-    let v_10 = env.limit - env.cursor;
+    env.cursor = env.limit - v_7;
+    let v_8 = env.limit - env.cursor;
     'lab10: loop {
         env.ket = env.cursor;
         among_var = env.find_among_b(A_9, context);
@@ -484,8 +487,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab10;
     }
-    env.cursor = env.limit - v_10;
-    let v_11 = env.limit - env.cursor;
+    env.cursor = env.limit - v_8;
+    let v_9 = env.limit - env.cursor;
     'lab11: loop {
         env.ket = env.cursor;
         if (env.cursor <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 >> 5 != 3 as u8 || ((10768 as i32 >> (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 & 0x1f)) & 1) == 0) {
@@ -514,8 +517,8 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab11;
     }
-    env.cursor = env.limit - v_11;
-    let v_12 = env.limit - env.cursor;
+    env.cursor = env.limit - v_9;
+    let v_10 = env.limit - env.cursor;
     'lab12: loop {
         env.ket = env.cursor;
         if (env.cursor <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 107 as u8) {
@@ -544,7 +547,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
         }
         break 'lab12;
     }
-    env.cursor = env.limit - v_12;
+    env.cursor = env.limit - v_10;
     env.cursor = env.limit_backward;
     return true
 }

@@ -10,8 +10,6 @@ use snowball::Among;
 
 #[derive(Clone)]
 struct Context {
-    i_p5: i32,
-    i_p4: i32,
 }
 
 static A_0: &'static [Among<Context>; 2] = &[
@@ -19,30 +17,24 @@ static A_0: &'static [Among<Context>; 2] = &[
     Among("türkiyə", -1, -1, None),
 ];
 
-static A_1: &'static [Among<Context>; 3] = &[
-    Among("n", -1, 2, None),
-    Among("s", -1, 1, None),
-    Among("y", -1, 1, None),
-];
-
-static A_2: &'static [Among<Context>; 2] = &[
+static A_1: &'static [Among<Context>; 2] = &[
     Among("a", -1, 1, None),
     Among("ə", -1, 2, None),
 ];
 
-static A_3: &'static [Among<Context>; 4] = &[
+static A_2: &'static [Among<Context>; 4] = &[
     Among("i", -1, 2, None),
     Among("u", -1, 3, None),
     Among("ı", -1, 1, None),
     Among("ü", -1, 4, None),
 ];
 
-static A_4: &'static [Among<Context>; 2] = &[
+static A_3: &'static [Among<Context>; 2] = &[
     Among("ki", -1, 2, None),
     Among("kı", -1, 1, None),
 ];
 
-static A_5: &'static [Among<Context>; 2] = &[
+static A_4: &'static [Among<Context>; 2] = &[
     Among("y", -1, 2, None),
     Among("ğ", -1, 1, None),
 ];
@@ -81,72 +73,13 @@ fn r_n_buffer(env: &mut SnowballEnv, context: &mut Context) -> bool {
     return true
 }
 
-fn r_possible_buffer(env: &mut SnowballEnv, context: &mut Context) -> bool {
-    let mut among_var;
-    if (env.cursor <= env.limit_backward || env.current.as_bytes()[(env.cursor - 1) as usize] as u8 >> 5 != 3 as u8 || ((34095104 as i32 >> (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 & 0x1f)) & 1) == 0) {
-        return false;
-    }
-
-    among_var = env.find_among_b(A_1, context);
-    if among_var == 0 {
-        return false;
-    }
-    match among_var {
-        1 => {
-            if !env.in_grouping_b(G_vowel, 97, 601) {
-                return false;
-            }
-        }
-        2 => {
-            if !r_n_buffer(env, context) {
-                return false;
-            }
-        }
-        _ => ()
-    }
-    return true
-}
-
-fn r_R_one(env: &mut SnowballEnv, context: &mut Context) -> bool {
-    'lab0: loop {
-        let v_1 = env.limit - env.cursor;
-        'lab1: loop {
-            let v_2 = env.limit - env.cursor;
-            if !r_possible_buffer(env, context) {
-                break 'lab1;
-            }
-            env.cursor = env.limit - v_2;
-            if context.i_p5 > env.cursor {
-                break 'lab1;
-            }
-            break 'lab0;
-        }
-        env.cursor = env.limit - v_1;
-        let v_3 = env.limit - env.cursor;
-        'lab2: loop {
-            let v_4 = env.limit - env.cursor;
-            if !r_possible_buffer(env, context) {
-                break 'lab2;
-            }
-            env.cursor = env.limit - v_4;
-            return false;
-        }
-        env.cursor = env.limit - v_3;
-        if context.i_p4 > env.cursor {
-            return false;
-        }
-        break 'lab0;
-    }
-    return true
-}
-
 fn r_A(env: &mut SnowballEnv, context: &mut Context) -> bool {
     let mut among_var;
     if (env.cursor <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 97 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 153 as u8)) {
         return false;
     }
 
-    among_var = env.find_among_b(A_2, context);
+    among_var = env.find_among_b(A_1, context);
     if among_var == 0 {
         return false;
     }
@@ -178,7 +111,7 @@ fn r_A(env: &mut SnowballEnv, context: &mut Context) -> bool {
 
 fn r_I(env: &mut SnowballEnv, context: &mut Context) -> bool {
     let mut among_var;
-    among_var = env.find_among_b(A_3, context);
+    among_var = env.find_among_b(A_2, context);
     if among_var == 0 {
         return false;
     }
@@ -230,12 +163,12 @@ fn r_I(env: &mut SnowballEnv, context: &mut Context) -> bool {
 
 pub fn stem(env: &mut SnowballEnv) -> bool {
     let mut context = &mut Context {
-        i_p5: 0,
-        i_p4: 0,
     };
     let mut among_var;
     let mut b_vowel_ending : bool;
     let mut i_protect : i32;
+    let mut i_p4 : i32;
+    let mut i_p3 : i32;
     let mut i_p2 : i32;
     'lab0: loop {
         let v_1 = env.cursor;
@@ -309,23 +242,24 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
     env.cursor = v_6;
     'lab10: loop {
         i_p2 = env.limit;
-        context.i_p4 = env.limit;
-        context.i_p5 = env.limit;
+        i_p3 = env.limit;
+        i_p4 = env.limit;
         let v_8 = env.cursor;
         'lab11: loop {
             if !env.hop(2) {
                 break 'lab11;
             }
             i_p2 = env.cursor;
-            if !env.hop(2) {
-                break 'lab11;
-            }
-            context.i_p4 = env.cursor;
             if env.cursor >= env.limit {
                 break 'lab11;
             }
             env.next_char();
-            context.i_p5 = env.cursor;
+            i_p3 = env.cursor;
+            if env.cursor >= env.limit {
+                break 'lab11;
+            }
+            env.next_char();
+            i_p4 = env.cursor;
             break 'lab11;
         }
         env.cursor = v_8;
@@ -344,14 +278,14 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 break 'lab12;
             }
             i_p2 = i_protect;
-            if context.i_p4 >= i_protect {
+            if i_p3 >= i_protect {
                 break 'lab12;
             }
-            context.i_p4 = i_protect;
-            if context.i_p5 >= i_protect {
+            i_p3 = i_protect;
+            if i_p4 >= i_protect {
                 break 'lab12;
             }
-            context.i_p5 = i_protect;
+            i_p4 = i_protect;
             break 'lab12;
         }
         env.cursor = v_9;
@@ -388,7 +322,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 break 'lab15;
             }
 
-            among_var = env.find_among_b(A_4, context);
+            among_var = env.find_among_b(A_3, context);
             if among_var == 0 {
                 break 'lab15;
             }
@@ -497,28 +431,7 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                             break 'lab26;
                         }
                         env.cursor = env.limit - v_19;
-                        'lab28: loop {
-                            let v_20 = env.limit - env.cursor;
-                            'lab29: loop {
-                                if !env.eq_s_b(&"s") {
-                                    break 'lab29;
-                                }
-                                let v_21 = env.limit - env.cursor;
-                                if !env.in_grouping_b(G_vowel, 97, 601) {
-                                    break 'lab29;
-                                }
-                                env.cursor = env.limit - v_21;
-                                break 'lab28;
-                            }
-                            env.cursor = env.limit - v_20;
-                            let v_22 = env.limit - env.cursor;
-                            if !env.out_grouping_b(G_vowel, 97, 601) {
-                                break 'lab18;
-                            }
-                            env.cursor = env.limit - v_22;
-                            break 'lab28;
-                        }
-                        if i_p2 > env.cursor {
+                        if !env.out_grouping_b(G_vowel, 97, 601) {
                             break 'lab18;
                         }
                         break 'lab26;
@@ -529,130 +442,130 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                     break 'lab17;
                 }
                 env.cursor = env.limit - v_15;
-                'lab30: loop {
+                'lab28: loop {
                     env.ket = env.cursor;
-                    'lab31: loop {
-                        let v_23 = env.limit - env.cursor;
-                        'lab32: loop {
+                    'lab29: loop {
+                        let v_20 = env.limit - env.cursor;
+                        'lab30: loop {
                             if !env.eq_s_b(&"n") {
-                                break 'lab32;
+                                break 'lab30;
                             }
                             if !r_A(env, context) {
-                                break 'lab32;
+                                break 'lab30;
                             }
                             if !env.eq_s_b(&"d") {
-                                break 'lab32;
+                                break 'lab30;
                             }
                             if i_p2 > env.cursor {
-                                break 'lab32;
+                                break 'lab30;
                             }
-                            break 'lab31;
+                            break 'lab29;
                         }
-                        env.cursor = env.limit - v_23;
-                        'lab33: loop {
+                        env.cursor = env.limit - v_20;
+                        'lab31: loop {
                             if !r_A(env, context) {
-                                break 'lab33;
+                                break 'lab31;
                             }
                             if !env.eq_s_b(&"d") {
-                                break 'lab33;
+                                break 'lab31;
                             }
                             if i_p2 > env.cursor {
-                                break 'lab33;
+                                break 'lab31;
                             }
-                            break 'lab31;
+                            break 'lab29;
                         }
-                        env.cursor = env.limit - v_23;
-                        'lab34: loop {
+                        env.cursor = env.limit - v_20;
+                        'lab32: loop {
                             if !r_A(env, context) {
-                                break 'lab34;
+                                break 'lab32;
                             }
                             if !env.eq_s_b(&"l") {
-                                break 'lab34;
+                                break 'lab32;
                             }
-                            'lab35: loop {
-                                let v_24 = env.limit - env.cursor;
-                                'lab36: loop {
+                            'lab33: loop {
+                                let v_21 = env.limit - env.cursor;
+                                'lab34: loop {
                                     if !env.eq_s_b(&"y") {
-                                        break 'lab36;
+                                        break 'lab34;
                                     }
-                                    let v_25 = env.limit - env.cursor;
+                                    let v_22 = env.limit - env.cursor;
                                     if !env.in_grouping_b(G_vowel, 97, 601) {
-                                        break 'lab36;
+                                        break 'lab34;
                                     }
-                                    env.cursor = env.limit - v_25;
-                                    if context.i_p4 > env.cursor {
-                                        break 'lab36;
+                                    env.cursor = env.limit - v_22;
+                                    if i_p4 > env.cursor {
+                                        break 'lab34;
                                     }
-                                    break 'lab35;
+                                    break 'lab33;
                                 }
-                                env.cursor = env.limit - v_24;
-                                let v_26 = env.limit - env.cursor;
+                                env.cursor = env.limit - v_21;
+                                let v_23 = env.limit - env.cursor;
                                 if !env.out_grouping_b(G_vowel, 97, 601) {
-                                    break 'lab34;
+                                    break 'lab32;
                                 }
-                                env.cursor = env.limit - v_26;
-                                if context.i_p4 > env.cursor {
-                                    break 'lab34;
+                                env.cursor = env.limit - v_23;
+                                if i_p4 > env.cursor {
+                                    break 'lab32;
                                 }
+                                break 'lab33;
+                            }
+                            break 'lab29;
+                        }
+                        env.cursor = env.limit - v_20;
+                        'lab35: loop {
+                            if !env.eq_s_b(&"n") {
                                 break 'lab35;
                             }
-                            break 'lab31;
-                        }
-                        env.cursor = env.limit - v_23;
-                        'lab37: loop {
-                            if !env.eq_s_b(&"n") {
-                                break 'lab37;
-                            }
                             if !r_I(env, context) {
-                                break 'lab37;
+                                break 'lab35;
                             }
                             if !env.eq_s_b(&"n") {
-                                break 'lab37;
+                                break 'lab35;
                             }
-                            let v_27 = env.limit - env.cursor;
+                            let v_24 = env.limit - env.cursor;
                             if !r_n_buffer(env, context) {
-                                break 'lab37;
+                                break 'lab35;
                             }
-                            env.cursor = env.limit - v_27;
-                            if context.i_p4 > env.cursor {
-                                break 'lab37;
+                            env.cursor = env.limit - v_24;
+                            if i_p4 > env.cursor {
+                                break 'lab35;
                             }
-                            break 'lab31;
+                            break 'lab29;
                         }
-                        env.cursor = env.limit - v_23;
-                        'lab38: loop {
+                        env.cursor = env.limit - v_20;
+                        'lab36: loop {
                             if !r_A(env, context) {
-                                break 'lab38;
+                                break 'lab36;
                             }
                             if !env.eq_s_b(&"y") {
-                                break 'lab38;
+                                break 'lab36;
                             }
-                            let v_28 = env.limit - env.cursor;
+                            let v_25 = env.limit - env.cursor;
                             if !env.in_grouping_b(G_vowel, 97, 601) {
-                                break 'lab38;
+                                break 'lab36;
                             }
-                            env.cursor = env.limit - v_28;
-                            if context.i_p4 > env.cursor {
-                                break 'lab38;
+                            env.cursor = env.limit - v_25;
+                            if i_p3 > env.cursor {
+                                break 'lab36;
                             }
-                            break 'lab31;
+                            break 'lab29;
                         }
-                        env.cursor = env.limit - v_23;
+                        env.cursor = env.limit - v_20;
                         if !r_I(env, context) {
-                            break 'lab30;
+                            break 'lab28;
                         }
                         if !env.eq_s_b(&"n") {
-                            break 'lab30;
+                            break 'lab28;
                         }
-                        let v_29 = env.limit - env.cursor;
+                        let v_26 = env.limit - env.cursor;
                         if !r_n_buffer(env, context) {
-                            break 'lab30;
+                            break 'lab28;
                         }
-                        env.cursor = env.limit - v_29;
-                        if context.i_p4 > env.cursor {
-                            break 'lab30;
+                        env.cursor = env.limit - v_26;
+                        if i_p4 > env.cursor {
+                            break 'lab28;
                         }
-                        break 'lab31;
+                        break 'lab29;
                     }
                     env.bra = env.cursor;
                     env.slice_del();
@@ -661,38 +574,38 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
                 }
                 env.cursor = env.limit - v_15;
                 env.ket = env.cursor;
-                'lab39: loop {
-                    let v_30 = env.limit - env.cursor;
-                    'lab40: loop {
+                'lab37: loop {
+                    let v_27 = env.limit - env.cursor;
+                    'lab38: loop {
                         if !env.eq_s_b(&"n") {
-                            break 'lab40;
+                            break 'lab38;
                         }
                         if !r_I(env, context) {
-                            break 'lab40;
+                            break 'lab38;
                         }
-                        let v_31 = env.limit - env.cursor;
+                        let v_28 = env.limit - env.cursor;
                         if !env.out_grouping_b(G_vowel, 97, 601) {
-                            break 'lab40;
+                            break 'lab38;
                         }
-                        env.cursor = env.limit - v_31;
-                        if context.i_p4 > env.cursor {
-                            break 'lab40;
+                        env.cursor = env.limit - v_28;
+                        if i_p4 > env.cursor {
+                            break 'lab38;
                         }
-                        break 'lab39;
+                        break 'lab37;
                     }
-                    env.cursor = env.limit - v_30;
+                    env.cursor = env.limit - v_27;
                     if !r_A(env, context) {
                         break 'lab16;
                     }
-                    let v_32 = env.limit - env.cursor;
+                    let v_29 = env.limit - env.cursor;
                     if !env.out_grouping_b(G_vowel, 97, 601) {
                         break 'lab16;
                     }
-                    env.cursor = env.limit - v_32;
-                    if !r_R_one(env, context) {
+                    env.cursor = env.limit - v_29;
+                    if i_p3 > env.cursor {
                         break 'lab16;
                     }
-                    break 'lab39;
+                    break 'lab37;
                 }
                 env.bra = env.cursor;
                 env.slice_del();
@@ -702,184 +615,184 @@ pub fn stem(env: &mut SnowballEnv) -> bool {
             break 'lab16;
         }
         env.cursor = env.limit - v_14;
-        let v_33 = env.limit - env.cursor;
-        'lab41: loop {
-            'lab42: loop {
-                let v_34 = env.limit - env.cursor;
-                'lab43: loop {
+        let v_30 = env.limit - env.cursor;
+        'lab39: loop {
+            'lab40: loop {
+                let v_31 = env.limit - env.cursor;
+                'lab41: loop {
                     env.ket = env.cursor;
-                    'lab44: loop {
-                        let v_35 = env.limit - env.cursor;
-                        'lab45: loop {
+                    'lab42: loop {
+                        let v_32 = env.limit - env.cursor;
+                        'lab43: loop {
                             if !r_I(env, context) {
-                                break 'lab45;
+                                break 'lab43;
                             }
                             if !env.eq_s_b(&"r") {
-                                break 'lab45;
+                                break 'lab43;
                             }
                             if !r_A(env, context) {
-                                break 'lab45;
+                                break 'lab43;
                             }
                             if !env.eq_s_b(&"l") {
-                                break 'lab45;
+                                break 'lab43;
                             }
                             if i_p2 > env.cursor {
-                                break 'lab45;
+                                break 'lab43;
                             }
-                            break 'lab44;
+                            break 'lab42;
                         }
-                        env.cursor = env.limit - v_35;
+                        env.cursor = env.limit - v_32;
                         if !r_I(env, context) {
-                            break 'lab43;
+                            break 'lab41;
                         }
                         if !env.eq_s_b(&"s") {
-                            break 'lab43;
+                            break 'lab41;
                         }
-                        if context.i_p4 > env.cursor {
-                            break 'lab43;
+                        if i_p3 > env.cursor {
+                            break 'lab41;
                         }
-                        let v_36 = env.limit - env.cursor;
+                        let v_33 = env.limit - env.cursor;
                         if !env.in_grouping_b(G_vowel, 97, 601) {
-                            break 'lab43;
+                            break 'lab41;
                         }
-                        env.cursor = env.limit - v_36;
-                        let v_37 = env.limit - env.cursor;
-                        'lab46: loop {
-                            let v_38 = env.limit - env.cursor;
+                        env.cursor = env.limit - v_33;
+                        let v_34 = env.limit - env.cursor;
+                        'lab44: loop {
+                            let v_35 = env.limit - env.cursor;
                             if !env.eq_s_b(&"şüna") {
-                                break 'lab46;
+                                break 'lab44;
                             }
-                            env.cursor = env.limit - v_38;
-                            break 'lab43;
+                            env.cursor = env.limit - v_35;
+                            break 'lab41;
                         }
-                        env.cursor = env.limit - v_37;
-                        break 'lab44;
+                        env.cursor = env.limit - v_34;
+                        break 'lab42;
                     }
                     env.bra = env.cursor;
                     env.slice_del();
                     b_vowel_ending = false;
-                    break 'lab42;
+                    break 'lab40;
                 }
-                env.cursor = env.limit - v_34;
+                env.cursor = env.limit - v_31;
                 env.ket = env.cursor;
                 if !r_I(env, context) {
-                    break 'lab41;
+                    break 'lab39;
                 }
-                let v_39 = env.limit - env.cursor;
+                let v_36 = env.limit - env.cursor;
                 if !env.out_grouping_b(G_vowel, 97, 601) {
-                    break 'lab41;
+                    break 'lab39;
                 }
-                env.cursor = env.limit - v_39;
-                if !r_R_one(env, context) {
-                    break 'lab41;
+                env.cursor = env.limit - v_36;
+                if i_p3 > env.cursor {
+                    break 'lab39;
                 }
                 env.bra = env.cursor;
                 env.slice_del();
                 b_vowel_ending = true;
-                break 'lab42;
+                break 'lab40;
             }
-            break 'lab41;
+            break 'lab39;
         }
-        env.cursor = env.limit - v_33;
-        let v_40 = env.limit - env.cursor;
-        'lab47: loop {
+        env.cursor = env.limit - v_30;
+        let v_37 = env.limit - env.cursor;
+        'lab45: loop {
             env.ket = env.cursor;
             if !env.eq_s_b(&"r") {
-                break 'lab47;
+                break 'lab45;
             }
             if !r_A(env, context) {
-                break 'lab47;
+                break 'lab45;
             }
             if !env.eq_s_b(&"l") {
-                break 'lab47;
+                break 'lab45;
             }
             if i_p2 > env.cursor {
+                break 'lab45;
+            }
+            env.bra = env.cursor;
+            env.slice_del();
+            b_vowel_ending = false;
+            break 'lab45;
+        }
+        env.cursor = env.limit - v_37;
+        let v_38 = env.limit - env.cursor;
+        'lab46: loop {
+            env.ket = env.cursor;
+            'lab47: loop {
+                let v_39 = env.limit - env.cursor;
+                'lab48: loop {
+                    if !r_A(env, context) {
+                        break 'lab48;
+                    }
+                    break 'lab47;
+                }
+                env.cursor = env.limit - v_39;
+                if !r_I(env, context) {
+                    break 'lab46;
+                }
                 break 'lab47;
             }
-            env.bra = env.cursor;
-            env.slice_del();
-            b_vowel_ending = false;
-            break 'lab47;
-        }
-        env.cursor = env.limit - v_40;
-        let v_41 = env.limit - env.cursor;
-        'lab48: loop {
-            env.ket = env.cursor;
-            'lab49: loop {
-                let v_42 = env.limit - env.cursor;
-                'lab50: loop {
-                    if !r_A(env, context) {
-                        break 'lab50;
-                    }
-                    break 'lab49;
-                }
-                env.cursor = env.limit - v_42;
-                if !r_I(env, context) {
-                    break 'lab48;
-                }
-                break 'lab49;
-            }
-            let v_43 = env.limit - env.cursor;
+            let v_40 = env.limit - env.cursor;
             if !env.out_grouping_b(G_vowel, 97, 601) {
-                break 'lab48;
+                break 'lab46;
             }
-            env.cursor = env.limit - v_43;
-            if !r_R_one(env, context) {
-                break 'lab48;
+            env.cursor = env.limit - v_40;
+            if i_p3 > env.cursor {
+                break 'lab46;
             }
             env.bra = env.cursor;
             env.slice_del();
             b_vowel_ending = false;
-            break 'lab48;
+            break 'lab46;
         }
-        env.cursor = env.limit - v_41;
+        env.cursor = env.limit - v_38;
         break 'lab13;
     }
-    let v_44 = env.limit - env.cursor;
-    'lab51: loop {
+    let v_41 = env.limit - env.cursor;
+    'lab49: loop {
         if !b_vowel_ending {
-            break 'lab51;
+            break 'lab49;
         }
         env.ket = env.cursor;
         if (env.cursor <= env.limit_backward || (env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 121 as u8 && env.current.as_bytes()[(env.cursor - 1) as usize] as u8 != 159 as u8)) {
-            break 'lab51;
+            break 'lab49;
         }
 
-        among_var = env.find_among_b(A_5, context);
+        among_var = env.find_among_b(A_4, context);
         if among_var == 0 {
-            break 'lab51;
+            break 'lab49;
         }
         env.bra = env.cursor;
         if i_protect > env.cursor {
-            break 'lab51;
+            break 'lab49;
         }
-        let v_45 = env.limit - env.cursor;
+        let v_42 = env.limit - env.cursor;
         if !env.go_out_grouping_b(G_vowel, 97, 601) {
-            break 'lab51;
+            break 'lab49;
         }
         env.previous_char();
         if !env.go_out_grouping_b(G_vowel, 97, 601) {
-            break 'lab51;
+            break 'lab49;
         }
         env.previous_char();
-        env.cursor = env.limit - v_45;
+        env.cursor = env.limit - v_42;
         match among_var {
             1 => {
                 env.slice_from("q");
             }
             2 => {
-                let v_46 = env.limit - env.cursor;
+                let v_43 = env.limit - env.cursor;
                 if !env.in_grouping_b(G_soft_vowel, 105, 601) {
-                    break 'lab51;
+                    break 'lab49;
                 }
-                env.cursor = env.limit - v_46;
+                env.cursor = env.limit - v_43;
                 env.slice_from("k");
             }
             _ => ()
         }
-        break 'lab51;
+        break 'lab49;
     }
-    env.cursor = env.limit - v_44;
+    env.cursor = env.limit - v_41;
     env.cursor = env.limit_backward;
     return true
 }
