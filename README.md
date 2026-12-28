@@ -66,7 +66,8 @@ Use `Algorithm::all()` for the set enabled in a given build.
 
 ## Maintenance
 
-Regenerate from the newest eligible stable Snowball release (requires a C toolchain and `make`):
+Regenerate from the newest eligible stable Snowball release (requires Python 3.11+,
+a C toolchain and `make`):
 
 ```bash
 python3 scripts/sync_from_snowball.py
@@ -76,14 +77,16 @@ cargo test
 By default the script selects the highest numeric stable `v*` release tag whose
 commit contains the current pin in `upstream-pin.toml`. Older or diverged tags are
 skipped, there is no fallback to upstream `main`, and an already-matching commit is
-a no-op. It checks out that exact commit before generating.
+a no-op. It checks out that exact tag commit before generating. An existing
+`upstream-pin.toml` must parse as TOML with a full 40-hex `commit`; only a missing
+file bootstraps from the newest stable release.
 
 Options:
 
 ```text
 --snowball-dir DIR   use an existing clean checkout instead of .snowball-src
---release-commit SHA sync this exact resolved stable release commit
 --force              re-sync even if the selected release matches the current pin
+--skip-build         reuse the pinned checkout to apply version overrides only
 --major N            override major (default: keep current)
 --minor YYYYMMDD     override minor (default: algorithms/ gate)
 --patch N            override patch (default: algorithms/ gate)

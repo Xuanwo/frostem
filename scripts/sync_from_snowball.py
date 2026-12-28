@@ -22,8 +22,10 @@ Version policy (shared by local runs and daily CI):
            (CI uses this for API breaks and tag/crates.io collisions)
 
 Usage:
-  scripts/sync_from_snowball.py [--snowball-dir DIR] [--release-commit SHA]
-    [--force] [--major N] [--minor YYYYMMDD] [--patch N]
+  scripts/sync_from_snowball.py [--snowball-dir DIR] [--force]
+    [--output-file PATH] [--major N] [--minor YYYYMMDD] [--patch N]
+  scripts/sync_from_snowball.py --skip-build [--snowball-dir DIR]
+    [--major N] [--minor YYYYMMDD] [--patch N]
 """
 
 from __future__ import annotations
@@ -34,6 +36,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import tomllib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -140,18 +144,18 @@ def is_shallow_repo(repo: Path) -> bool:
     return r.returncode == 0 and r.stdout.strip() == "true"
 
 
-def ensure_upstream_repo(snowball_dir: Path | None) -> tuple[Path, bool]:
+def ensure_upstream_repo(snowball_dir: Path | None) -> Path:
     if snowball_dir is not None:
         if not is_git_checkout(snowball_dir):
             raise SystemExit(
                 f"invalid snowball dir (expected existing git checkout): {snowball_dir}"
             )
-        return snowball_dir, False
+        return snowball_dir
 
     cache = ROOT / ".snowball-src"
     if cache.exists():
         if is_git_checkout(cache):
-            return cache, True
+            return cache
         if not cache.is_dir() or any(cache.iterdir()):
             raise SystemExit(
                 f"invalid snowball cache dir (expected git checkout): {cache}"
@@ -161,7 +165,16 @@ def ensure_upstream_repo(snowball_dir: Path | None) -> tuple[Path, bool]:
 
     run_git(cache, "init", "-q", echo=True)
     run_git(cache, "remote", "add", "origin", SNOWBALL_REPO, echo=True)
-    return cache, True
+    return cache
+
+
+def existing_upstream_checkout(snowball_dir: Path | None) -> Path:
+    repo = snowball_dir if snowball_dir is not None else ROOT / ".snowball-src"
+    if not is_git_checkout(repo):
+        raise SystemExit(
+            f"snowball checkout not found: {repo}; run a normal sync first"
+        )
+    return repo
 
 
 def fetch_release_tags(repo: Path) -> None:
@@ -220,13 +233,6 @@ def list_stable_releases(repo: Path, *, require: bool = True) -> list[StableRele
         raise SystemExit("no stable Snowball v* release tags found upstream")
     releases.sort(key=lambda release: release.version, reverse=True)
     return releases
-
-
-def stable_tag_for_commit(repo: Path, commit: str) -> str | None:
-    for release in list_stable_releases(repo, require=False):
-        if release.commit == commit:
-            return release.tag
-    return None
 
 
 def is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool:
@@ -307,52 +313,24 @@ def report_selection(selection: ReleaseSelection, pin_commit: str | None) -> Non
 
 def prepare_release_selection(
     snowball_dir: Path | None, pin_commit: str | None
-) -> tuple[Path, bool, ReleaseSelection]:
-    repo, managed = ensure_upstream_repo(snowball_dir)
+) -> tuple[Path, ReleaseSelection]:
+    repo = ensure_upstream_repo(snowball_dir)
     fetch_release_tags_and_pin(repo, pin_commit)
     releases = list_stable_releases(repo)
-    return repo, managed, select_release(repo, releases, pin_commit)
+    return repo, select_release(repo, releases, pin_commit)
 
 
-def prepare_explicit_release(
-    repo: Path, pin_commit: str | None, release_commit: str
-) -> None:
-    if not re.fullmatch(r"[0-9a-f]{40}", release_commit):
-        raise SystemExit(f"invalid --release-commit: {release_commit!r}")
-    if is_shallow_repo(repo):
-        fetch_release_tags(repo)
-    ensure_commit_available(repo, release_commit)
-    if pin_commit:
-        ensure_commit_available(repo, pin_commit)
-    if (
-        pin_commit
-        and release_commit != pin_commit
-        and not is_ancestor(repo, pin_commit, release_commit)
-    ):
+def checkout_exact(repo: Path, commit: str) -> None:
+    status = run_git(repo, "status", "--porcelain", "--untracked-files=no")
+    if status.stdout.strip():
         raise SystemExit(
-            f"refusing to sync Snowball commit {release_commit}: current pin "
-            f"{pin_commit} is not an ancestor (would roll back or diverge)"
+            f"refusing to use dirty snowball checkout {repo}; "
+            "commit or stash tracked changes first"
         )
-
-
-def checkout_exact(repo: Path, commit: str, *, managed: bool) -> None:
-    if not managed:
-        status = run_git(repo, "status", "--porcelain", "--untracked-files=no")
-        if status.stdout.strip():
-            raise SystemExit(
-                f"refusing to use dirty snowball checkout {repo}; "
-                "commit or stash tracked changes first"
-            )
 
     head = run_git(repo, "rev-parse", "--verify", "HEAD", check=False)
     current = head.stdout.strip() if head.returncode == 0 else None
-    if managed:
-        if current != commit:
-            run_git(repo, "clean", "-fdx", echo=True)
-        # Reset tracked files to the exact commit while preserving untracked
-        # generated stemmers when --skip-build reuses the same commit.
-        run_git(repo, "checkout", "--detach", "--force", commit, echo=True)
-    elif current != commit:
+    if current != commit:
         r = run_git(repo, "checkout", "--detach", commit, check=False, echo=True)
         if r.returncode != 0:
             raise SystemExit(
@@ -368,7 +346,7 @@ def checkout_exact(repo: Path, commit: str, *, managed: bool) -> None:
 
 
 def git_head_metadata(
-    snowball_dir: Path, expected_commit: str, tag: str | None = None
+    snowball_dir: Path, expected_commit: str, tag: str
 ) -> tuple[str, str, str]:
     commit = run_git(snowball_dir, "rev-parse", "HEAD").stdout.strip()
     if commit != expected_commit:
@@ -378,15 +356,7 @@ def git_head_metadata(
     commit_time = run_git(
         snowball_dir, "log", "-1", "--format=%cI"
     ).stdout.strip()
-    if tag is None:
-        tag = stable_tag_for_commit(snowball_dir, expected_commit)
-    if tag is not None:
-        described = tag
-    else:
-        described = run_git(
-            snowball_dir, "describe", "--tags", "--always", "--dirty"
-        ).stdout.strip()
-    return commit, commit_time, described
+    return commit, commit_time, tag
 
 
 def utc_yyyymmdd(commit_time: str) -> str:
@@ -398,12 +368,11 @@ def utc_yyyymmdd(commit_time: str) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y%m%d")
 
 
-def build_and_generate(snowball_dir: Path, algorithms: list[str]) -> None:
-    run(["make", "snowball", f"-j{os.cpu_count() or 4}"], cwd=snowball_dir)
-    out_dir = snowball_dir / "rust" / "src" / "snowball" / "algorithms"
+def build_and_generate(
+    snowball_dir: Path, algorithms: list[str], out_dir: Path
+) -> None:
+    run(["make", "-B", "snowball", f"-j{os.cpu_count() or 4}"], cwd=snowball_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    for stale in out_dir.glob("*_stemmer.rs"):
-        stale.unlink()
     snowball_bin = snowball_dir / "snowball"
     for algo in algorithms:
         sbl = snowball_dir / "algorithms" / f"{algo}.sbl"
@@ -589,20 +558,29 @@ def write_algorithm_enum(
     dest.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def update_cargo_toml(algorithms: list[str], version: str) -> None:
-    cargo = ROOT / "Cargo.toml"
-    text = cargo.read_text(encoding="utf-8")
-
-    # version
-    text2, n = re.subn(
+def rewrite_version_field(path: Path, text: str, version: str) -> str:
+    updated, n = re.subn(
         r'(?m)^version\s*=\s*"[^"]*"',
         f'version = "{version}"',
         text,
         count=1,
     )
     if n != 1:
-        raise SystemExit("failed to rewrite package.version in Cargo.toml")
-    text = text2
+        raise SystemExit(f"failed to rewrite version field in {path}")
+    return updated
+
+
+def update_version_files(version: str) -> None:
+    for path in (ROOT / "Cargo.toml", ROOT / "upstream-pin.toml"):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(rewrite_version_field(path, text, version), encoding="utf-8")
+
+
+def update_cargo_toml(algorithms: list[str], version: str) -> None:
+    cargo = ROOT / "Cargo.toml"
+    text = rewrite_version_field(
+        cargo, cargo.read_text(encoding="utf-8"), version
+    )
 
     feature_lines = ['default = ["all"]', "all = ["]
     for algo in algorithms:
@@ -636,18 +614,16 @@ def _demote_inner_doc_to_comment(text: str) -> str:
     return "".join(out)
 
 
-def copy_runtime(snowball_dir: Path) -> None:
+def copy_runtime(snowball_dir: Path, generated_dir: Path) -> None:
     src = snowball_dir / "rust" / "src" / "snowball"
     shutil.copy2(src / "among.rs", ROOT / "src" / "among.rs")
     shutil.copy2(src / "snowball_env.rs", ROOT / "src" / "snowball_env.rs")
 
-    alg_src = src / "algorithms"
     alg_dst = ROOT / "src" / "algorithms"
     alg_dst.mkdir(parents=True, exist_ok=True)
-    # Remove old generated stemmers
     for old in alg_dst.glob("*_stemmer.rs"):
         old.unlink()
-    for f in alg_src.glob("*_stemmer.rs"):
+    for f in sorted(generated_dir.glob("*_stemmer.rs")):
         text = f.read_text(encoding="utf-8")
         (alg_dst / f.name).write_text(_demote_inner_doc_to_comment(text), encoding="utf-8")
 
@@ -665,17 +641,28 @@ def parse_current_version() -> tuple[int, str, int]:
     return int(m.group(1)), m.group(2), int(m.group(3))
 
 
-def parse_pin_commit() -> str | None:
+def parse_pin() -> dict[str, object] | None:
     pin = ROOT / "upstream-pin.toml"
+    if not pin.exists():
+        return None
     if not pin.is_file():
-        return None
-    m = re.search(r'(?m)^commit\s*=\s*"([^"]+)"', pin.read_text(encoding="utf-8"))
-    if not m:
-        return None
-    commit = m.group(1).lower()
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise SystemExit(f"invalid upstream-pin.toml commit: {m.group(1)!r}")
-    return commit
+        raise SystemExit(f"invalid upstream-pin.toml: not a file: {pin}")
+    try:
+        data = tomllib.loads(pin.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise SystemExit(f"invalid upstream-pin.toml: {e}")
+    commit = data.get("commit")
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise SystemExit(f"invalid upstream-pin.toml commit: {commit!r}")
+    return data
+
+
+def append_outputs(path: Path | None, **fields: str) -> None:
+    if path is None:
+        return
+    with path.open("a", encoding="utf-8") as f:
+        for key, value in fields.items():
+            f.write(f"{key}={value}\n")
 
 
 def algorithms_changed(
@@ -778,7 +765,7 @@ def main() -> int:
         "--snowball-dir",
         type=Path,
         default=None,
-        help="Existing snowball checkout (default: clone/update .snowball-src)",
+        help="Existing clean snowball checkout (default: .snowball-src)",
     )
     parser.add_argument(
         "--major",
@@ -807,83 +794,113 @@ def main() -> int:
     parser.add_argument(
         "--skip-build",
         action="store_true",
-        help="Skip make/snowball generation; reuse existing generated files in tree",
-    )
-    parser.add_argument(
-        "--resolve-release",
-        action="store_true",
-        help="Resolve the eligible stable Snowball release for upstream-pin.toml and print key=value output without generating",
-    )
-    parser.add_argument(
-        "--release-commit",
-        default=None,
-        help="Sync this exact resolved stable release commit (must contain the current pin or match it)",
+        help=(
+            "Reuse the already-pinned checkout and generated tree; apply version "
+            "overrides without fetching, reselecting, or regenerating upstream"
+        ),
     )
     parser.add_argument(
         "--force",
         action="store_true",
-        help="Re-sync when the selected stable release matches the current pin (never rolls back)",
+        help="Sync the selected stable release even if it matches the current pin (never rolls back)",
+    )
+    parser.add_argument(
+        "--output-file",
+        type=Path,
+        default=None,
+        help="Append changed/upstream/previous_upstream step outputs for GitHub Actions",
     )
     args = parser.parse_args()
 
-    if args.resolve_release and args.release_commit:
-        parser.error("--resolve-release cannot be combined with --release-commit")
-
     # Capture pin + version before any rewrite so local and CI share one gate.
-    pin_commit = parse_pin_commit()
+    pin_data = parse_pin()
+    pin_commit = pin_data["commit"] if pin_data else None
+    previous_upstream = pin_commit if isinstance(pin_commit, str) else ""
     prev_major, prev_minor, prev_patch = parse_current_version()
 
-    if args.resolve_release:
-        repo, _ = ensure_upstream_repo(args.snowball_dir)
-        fetch_release_tags_and_pin(repo, pin_commit)
-        releases = list_stable_releases(repo)
-        selection = select_release(repo, releases, pin_commit)
-        report_selection(selection, pin_commit)
-        selected = selection.release
-        print(f"tag={selected.tag if selected else ''}")
-        print(f"commit={selected.commit if selected else ''}")
-        print(f"status={selection.status}")
+    if args.skip_build:
+        if pin_data is None or not isinstance(pin_commit, str):
+            raise SystemExit("--skip-build requires an existing upstream-pin.toml")
+        commit_time = pin_data.get("commit_time")
+        if not isinstance(commit_time, str) or not isinstance(
+            pin_data.get("describe"), str
+        ):
+            raise SystemExit(
+                "invalid upstream-pin.toml: commit_time and describe must be strings"
+            )
+        repo = existing_upstream_checkout(args.snowball_dir)
+        head = run_git(repo, "rev-parse", "--verify", "HEAD", check=False)
+        actual = head.stdout.strip() if head.returncode == 0 else ""
+        if actual != pin_commit:
+            raise SystemExit(
+                f"snowball checkout HEAD is {actual or '<none>'}, expected pinned "
+                f"commit {pin_commit}; refusing to reselect upstream"
+            )
+        major, minor, patch, _ = resolve_version(
+            snowball_dir=repo,
+            commit=pin_commit,
+            commit_time=commit_time,
+            pin_commit=pin_commit,
+            prev_major=prev_major,
+            prev_minor=prev_minor,
+            prev_patch=prev_patch,
+            major_override=args.major,
+            minor_override=args.minor,
+            patch_override=args.patch,
+        )
+        version = f"{major}.{minor}.{patch}"
+        update_version_files(version)
+        print(
+            f"upstream {pin_commit} @ {commit_time} -> version {version} "
+            "(skip-build override)",
+            flush=True,
+        )
         return 0
 
-    if args.release_commit:
-        target_commit = args.release_commit.strip()
-        repo, managed = ensure_upstream_repo(args.snowball_dir)
-        prepare_explicit_release(repo, pin_commit, target_commit)
-        target_tag = stable_tag_for_commit(repo, target_commit)
-    else:
-        repo, managed, selection = prepare_release_selection(
-            args.snowball_dir, pin_commit
+    repo, selection = prepare_release_selection(args.snowball_dir, pin_commit)
+    report_selection(selection, pin_commit)
+    if selection.status == "none":
+        print(
+            "No stable Snowball release contains the current upstream pin; "
+            "nothing to do (no rollback)."
         )
-        report_selection(selection, pin_commit)
-        if selection.status == "none":
-            print(
-                "No stable Snowball release contains the current upstream pin; "
-                "nothing to do (no rollback)."
-            )
-            return 0
-        allow_equal = args.force or any(
-            value is not None for value in (args.major, args.minor, args.patch)
+        append_outputs(
+            args.output_file,
+            changed="false",
+            upstream="",
+            previous_upstream=previous_upstream,
         )
-        if selection.status == "equal" and not allow_equal:
-            assert selection.release is not None
-            print(
-                f"Snowball pin is already at stable release {selection.release.tag} "
-                f"({selection.release.commit}); nothing to do."
-            )
-            return 0
-        assert selection.release is not None
-        target_commit = selection.release.commit
-        target_tag = selection.release.tag
+        return 0
 
-    checkout_exact(repo, target_commit, managed=managed)
+    allow_equal = args.force or any(
+        value is not None for value in (args.major, args.minor, args.patch)
+    )
+    if selection.status == "equal" and not allow_equal:
+        assert selection.release is not None
+        print(
+            f"Snowball pin is already at stable release {selection.release.tag} "
+            f"({selection.release.commit}); nothing to do."
+        )
+        append_outputs(
+            args.output_file,
+            changed="false",
+            upstream=selection.release.commit,
+            previous_upstream=previous_upstream,
+        )
+        return 0
+
+    assert selection.release is not None
+    target_commit = selection.release.commit
+    target_tag = selection.release.tag
+    checkout_exact(repo, target_commit)
     snowball_dir = repo
     algorithms = discover_algorithms(snowball_dir)
     print(f"algorithms ({len(algorithms)}): {', '.join(algorithms)}")
 
-    if not args.skip_build:
-        build_and_generate(snowball_dir, algorithms)
-
-    copy_runtime(snowball_dir)
+    with tempfile.TemporaryDirectory(prefix="frostem-stemmers-") as tmp:
+        generated_dir = Path(tmp)
+        build_and_generate(snowball_dir, algorithms, generated_dir)
+        copy_runtime(snowball_dir, generated_dir)
 
     commit, commit_time, described = git_head_metadata(
         snowball_dir, target_commit, target_tag
@@ -932,10 +949,15 @@ version = "{version}"
 ''',
         encoding="utf-8",
     )
+    append_outputs(
+        args.output_file,
+        changed="true",
+        upstream=commit,
+        previous_upstream=previous_upstream,
+    )
 
     print("sync complete")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -49,10 +49,10 @@ jobs:
       contents: read
     outputs:
       base_sha: ${{ github.sha }}
-      changed: ${{ steps.changed.outputs.changed }}
-      upstream: ${{ steps.upstream.outputs.commit }}
+      changed: ${{ steps.sync.outputs.changed }}
+      upstream: ${{ steps.sync.outputs.upstream }}
       version: ${{ steps.version.outputs.version }}
-      previous_upstream: ${{ steps.pin.outputs.commit }}
+      previous_upstream: ${{ steps.sync.outputs.previous_upstream }}
       previous_version: ${{ steps.pin.outputs.version }}
       previous_tag: ${{ steps.pin.outputs.tag }}
     steps:
@@ -76,16 +76,12 @@ jobs:
         with:
           crate: cargo-semver-checks
 
-      - name: Read current upstream pin and previous release
+      - name: Read previous release metadata
         id: pin
         run: |
-          if [[ -f upstream-pin.toml ]]; then
-            echo "commit=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)" >> "$GITHUB_OUTPUT"
-          else
-            echo "commit=" >> "$GITHUB_OUTPUT"
-          fi
+          set -euo pipefail
           # Previous crate version / tag (before this sync rewrites Cargo.toml).
-          prev_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          prev_version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
           echo "version=${prev_version}" >> "$GITHUB_OUTPUT"
           if [[ -n "$prev_version" ]] && git rev-parse "v${prev_version}" >/dev/null 2>&1; then
             echo "tag=v${prev_version}" >> "$GITHUB_OUTPUT"
@@ -95,75 +91,20 @@ jobs:
             echo "tag=${prev_tag}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Resolve Snowball stable release
-        id: upstream
-        run: python3 scripts/sync_from_snowball.py --resolve-release >> "$GITHUB_OUTPUT"
-
-      - name: Detect upstream change
-        id: changed
+      - name: Sync from Snowball stable release
+        id: sync
         env:
-          STATUS: ${{ steps.upstream.outputs.status }}
-          TAG: ${{ steps.upstream.outputs.tag }}
-          NEW: ${{ steps.upstream.outputs.commit }}
-          OLD: ${{ steps.pin.outputs.commit }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
         run: |
           set -euo pipefail
-          case "$STATUS" in
-            newer)
-              if ! [[ "$NEW" =~ ^[0-9a-f]{40}$ ]]; then
-                echo "resolver returned an invalid release commit: '$NEW'" >&2
-                exit 1
-              fi
-              if [[ -n "$OLD" && "$OLD" == "$NEW" ]]; then
-                echo "resolver reported a newer release with the unchanged commit $NEW" >&2
-                exit 1
-              fi
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-              echo "Upstream stable release selected: ${TAG} (${NEW}); pin ${OLD:-<none>} -> $NEW"
-              ;;
-            equal)
-              if ! [[ "$NEW" =~ ^[0-9a-f]{40}$ ]]; then
-                echo "resolver returned an invalid release commit: '$NEW'" >&2
-                exit 1
-              fi
-              if [[ "$FORCE" == "true" ]]; then
-                echo "changed=true" >> "$GITHUB_OUTPUT"
-                echo "Force publish requested for already-pinned stable release ${TAG} ($NEW)"
-              else
-                echo "changed=false" >> "$GITHUB_OUTPUT"
-                echo "Upstream pin already matches stable release ${TAG} ($NEW); nothing to publish."
-              fi
-              ;;
-            none)
-              echo "changed=false" >> "$GITHUB_OUTPUT"
-              if [[ "$FORCE" == "true" ]]; then
-                echo "Force ignored: no stable release contains current pin ${OLD:-<none>}; refusing to roll back."
-              else
-                echo "No stable release contains current pin ${OLD:-<none>}; nothing to publish (no rollback)."
-              fi
-              ;;
-            *)
-              echo "unexpected Snowball release status: '$STATUS'" >&2
-              exit 1
-              ;;
-          esac
-
-      - name: Sync from selected Snowball release
-        if: steps.changed.outputs.changed == 'true'
-        env:
-          RELEASE_COMMIT: ${{ steps.upstream.outputs.commit }}
-        run: |
-          set -euo pipefail
-          python3 scripts/sync_from_snowball.py --release-commit "$RELEASE_COMMIT"
-          pin=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)
-          if [[ "$pin" != "$RELEASE_COMMIT" ]]; then
-            echo "sync wrote pin '$pin' but selected release was '$RELEASE_COMMIT'" >&2
-            exit 1
+          args=(--output-file "$GITHUB_OUTPUT")
+          if [[ "$FORCE" == "true" ]]; then
+            args+=(--force)
           fi
+          python3 scripts/sync_from_snowball.py "${args[@]}"
 
       - name: Decide version (semver-checks + collision; algorithms gate is in sync script)
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         id: version
         run: |
           set -euo pipefail
@@ -222,10 +163,9 @@ jobs:
           fi
 
           if [[ "$rewrite" == "true" ]]; then
-            # Pin already matches the selected release commit; keep that exact commit and
-            # pass explicit components so the algorithms gate is not re-applied.
+            # Reuse the already-pinned checkout; skip-build only rewrites the two
+            # version fields and never refetches or reselects upstream.
             python3 scripts/sync_from_snowball.py --skip-build \
-              --release-commit "${{ steps.upstream.outputs.commit }}" \
               --major "$major" --minor "$minor" --patch "$patch"
           fi
 
@@ -233,7 +173,7 @@ jobs:
           echo "Resolved version: $version"
 
       - name: Test
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: cargo test
 
       # Build and verify the exact package that will be released, here in the read-only
@@ -241,7 +181,7 @@ jobs:
       # uploads with --no-verify, so it never compiles generated code while holding an
       # OIDC token; the release job never runs generated code at all.
       - name: Verify the final package (read-only)
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           # The upstream checkout is scratch input for generation and version rewriting,
@@ -254,7 +194,7 @@ jobs:
       # Fails the run instead of silently dropping output if the sync scripts ever start
       # writing outside the set that is packaged (see `include` in Cargo.toml).
       - name: Verify the sync only touched generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           changed=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u )
@@ -271,7 +211,7 @@ jobs:
           printf 'generated changes:\n%s\n' "$changed"
 
       - name: Stage the generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           generated="${RUNNER_TEMP}/generated"
@@ -281,7 +221,7 @@ jobs:
           cp Cargo.toml upstream-pin.toml LICENSE-SNOWBALL "$generated/"
 
       - name: Upload the generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: generated
