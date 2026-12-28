@@ -6,8 +6,9 @@
 //! # Versioning
 //!
 //! - **major** — frostem public Rust API
-//! - **minor** — UTC date (`YYYYMMDD`) of the upstream commit that last
-//!   changed `algorithms/` (stem definitions)
+//! - **minor** — UTC date (`YYYYMMDD`) of the selected upstream release
+//!   commit when `algorithms/` differs from the previous pin; otherwise keep
+//!   the previous minor
 //! - **patch** — releases with no `algorithms/` change (codegen/runtime-only
 //!   upstream sync, frostem-only fixes, version collisions)
 //!

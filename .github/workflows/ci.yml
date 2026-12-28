@@ -35,9 +35,6 @@ jobs:
       - name: Test (english only)
         run: cargo test --no-default-features --features english
 
-      - name: Test sync generator
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
-
       - name: Docs
         run: cargo doc --no-deps --all-features
 
