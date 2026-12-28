@@ -83,10 +83,29 @@ def parse_modules_aliases(modules_txt: Path) -> dict[str, list[str]]:
     return aliases
 
 
-def discover_algorithms(snowball_dir: Path) -> list[str]:
-    algos = sorted(p.stem for p in (snowball_dir / "algorithms").glob("*.sbl"))
+def discover_algorithms(repo: Path, commit: str) -> list[str]:
+    r = run_git(repo, "ls-tree", f"{commit}:algorithms", check=False)
+    if r.returncode != 0:
+        raise SystemExit(
+            f"failed to list algorithms in Snowball commit {commit}: {r.stderr.strip()}"
+        )
+    algos: list[str] = []
+    for line in r.stdout.splitlines():
+        meta, sep, name = line.partition("\t")
+        fields = meta.split()
+        if (
+            sep
+            and len(fields) == 3
+            and fields[0] in ("100644", "100755")
+            and fields[1] == "blob"
+            and name.endswith(".sbl")
+        ):
+            algos.append(name[: -len(".sbl")])
+    algos.sort()
     if not algos:
-        raise SystemExit("no algorithms/*.sbl found in snowball tree")
+        raise SystemExit(
+            f"no tracked top-level algorithms/*.sbl in Snowball commit {commit}"
+        )
     return algos
 
 
@@ -212,7 +231,7 @@ def fetch_release_tags_and_pin(repo: Path, pin_commit: str | None) -> None:
         ensure_commit_available(repo, pin_commit)
 
 
-def list_stable_releases(repo: Path, *, require: bool = True) -> list[StableRelease]:
+def list_stable_releases(repo: Path) -> list[StableRelease]:
     r = run_git(repo, "for-each-ref", "--format=%(refname)", TAG_REF_PREFIX)
     releases: list[StableRelease] = []
     for ref in r.stdout.splitlines():
@@ -229,7 +248,7 @@ def list_stable_releases(repo: Path, *, require: bool = True) -> list[StableRele
             )
         version = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
         releases.append(StableRelease(tag, version, peeled.stdout.strip()))
-    if not releases and require:
+    if not releases:
         raise SystemExit("no stable Snowball v* release tags found upstream")
     releases.sort(key=lambda release: release.version, reverse=True)
     return releases
@@ -366,6 +385,16 @@ def utc_yyyymmdd(commit_time: str) -> str:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc).strftime("%Y%m%d")
+
+
+def export_commit_tree(repo: Path, commit: str, dest: Path) -> None:
+    archive = dest.parent / "snowball.tar"
+    run_git(repo, "archive", "--format=tar", f"--output={archive}", commit, echo=True)
+    dest.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.unpack_archive(str(archive), str(dest), format="tar")
+    finally:
+        archive.unlink(missing_ok=True)
 
 
 def build_and_generate(
@@ -811,6 +840,8 @@ def main() -> int:
         help="Append changed/upstream/previous_upstream step outputs for GitHub Actions",
     )
     args = parser.parse_args()
+    if args.snowball_dir is not None:
+        args.snowball_dir = args.snowball_dir.resolve()
 
     # Capture pin + version before any rewrite so local and CI share one gate.
     pin_data = parse_pin()
@@ -894,13 +925,16 @@ def main() -> int:
     target_tag = selection.release.tag
     checkout_exact(repo, target_commit)
     snowball_dir = repo
-    algorithms = discover_algorithms(snowball_dir)
+    algorithms = discover_algorithms(snowball_dir, target_commit)
     print(f"algorithms ({len(algorithms)}): {', '.join(algorithms)}")
 
-    with tempfile.TemporaryDirectory(prefix="frostem-stemmers-") as tmp:
-        generated_dir = Path(tmp)
-        build_and_generate(snowball_dir, algorithms, generated_dir)
-        copy_runtime(snowball_dir, generated_dir)
+    with tempfile.TemporaryDirectory(prefix="frostem-snowball-") as tmp:
+        build_tree = Path(tmp) / "snowball"
+        export_commit_tree(snowball_dir, target_commit, build_tree)
+        generated_dir = Path(tmp) / "generated"
+        build_and_generate(build_tree, algorithms, generated_dir)
+        copy_runtime(build_tree, generated_dir)
+        aliases = parse_modules_aliases(build_tree / "libstemmer" / "modules.txt")
 
     commit, commit_time, described = git_head_metadata(
         snowball_dir, target_commit, target_tag
@@ -924,7 +958,6 @@ def main() -> int:
         flush=True,
     )
 
-    aliases = parse_modules_aliases(snowball_dir / "libstemmer" / "modules.txt")
     # Ensure lovins and any algo missing from modules still have self-alias.
     for algo in algorithms:
         aliases.setdefault(algo, [algo.lower()])

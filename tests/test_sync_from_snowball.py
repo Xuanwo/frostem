@@ -27,9 +27,9 @@ BASE_FILES = {
     "README": "fixture release\n",
     "Makefile": "snowball:\n\tcp snowball.in snowball\n\tchmod +x snowball\n",
     "snowball.in": (
-        "#!/bin/sh\nprintf '// generated from %s at %s\\n' "
-        '"$(basename "$1" .sbl)" "$(git -C "$(dirname "$0")" rev-parse HEAD)" '
-        '> "$4"\n'
+        "#!/bin/sh\n"
+        'name=$(basename "$1" .sbl)\n'
+        'printf \'// generated from %s at %s\\n\' "$name" "$(cat COMMIT_MARKER)" > "$4"\n'
     ),
 }
 
@@ -132,6 +132,7 @@ class Fixture:
             path = self.work / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        (self.work / "COMMIT_MARKER").write_text(marker + "\n", encoding="utf-8")
         git(self.work, "add", "-A")
         git(self.work, "commit", "-q", "-m", marker,
             env={"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
@@ -207,7 +208,7 @@ class SyncScriptTests(unittest.TestCase):
         pin = read_pin(project)
         self.assertEqual((pin["commit"], pin["describe"]), (c, "v3.10.0"))
         self.assertEqual(git(cache, "rev-parse", "HEAD").stdout.strip(), c)
-        self.assertIn(f"// generated from english at {c}",
+        self.assertIn("// generated from english at C",
                       (project / "src/algorithms/english_stemmer.rs").read_text())
 
         # Equal pin no-ops even when untagged main advances; force stays on the tag.
@@ -222,7 +223,7 @@ class SyncScriptTests(unittest.TestCase):
         self.assertEqual((out["changed"], out["upstream"]), ("true", c))
         self.assertEqual(read_pin(project)["commit"], c)
         self.assertNotEqual(read_version(project), version_before)
-        self.assertIn(f"// generated from english at {c}",
+        self.assertIn("// generated from english at C",
                       (project / "src/algorithms/english_stemmer.rs").read_text())
 
         # Pin ahead of every stable tag: force still refuses to roll back.
@@ -301,11 +302,15 @@ class SyncScriptTests(unittest.TestCase):
             git(shallow, "rev-parse", "--is-shallow-repository").stdout.strip(), "false"
         )
 
-        # Caller-owned and stale stemmers in --snowball-dir survive but never leak.
+        # Caller-owned files and stale stemmers in --snowball-dir survive but
+        # never become generated code or Cargo features.
         alg_dir = shallow / "rust/src/snowball/algorithms"
         extra, stale = alg_dir / "extra_stemmer.rs", alg_dir / "english_stemmer.rs"
         extra.write_text("caller owned\n", encoding="utf-8")
         stale.write_text("// stale\n", encoding="utf-8")
+        extra_sbl = shallow / "algorithms/extra.sbl"
+        extra_sbl_content = (shallow / "algorithms/english.sbl").read_text()
+        extra_sbl.write_text(extra_sbl_content, encoding="utf-8")
         d = fx2.commit("D")
         fx2.tag("v3.4.0", d)
         fx2.publish()
@@ -313,8 +318,17 @@ class SyncScriptTests(unittest.TestCase):
         _, out = self.sync_ok(project3, "--snowball-dir", str(shallow))
         self.assertEqual(out["upstream"], d)
         self.assertEqual(extra.read_text(encoding="utf-8"), "caller owned\n")
-        self.assertFalse((project3 / "src/algorithms/extra_stemmer.rs").exists())
-        self.assertIn(f"// generated from english at {d}",
+        self.assertEqual(stale.read_text(encoding="utf-8"), "// stale\n")
+        self.assertEqual(extra_sbl.read_text(), extra_sbl_content)
+        self.assertEqual(
+            sorted(p.name for p in (project3 / "src/algorithms").glob("*_stemmer.rs")),
+            ["english_stemmer.rs", "lovins_stemmer.rs"],
+        )
+        self.assertNotIn("extra", (project3 / "src/algorithms/mod.rs").read_text())
+        self.assertNotIn('feature = "extra"', (project3 / "src/dispatch.rs").read_text())
+        self.assertNotIn("Extra", (project3 / "src/algorithm.rs").read_text())
+        self.assertNotIn("extra = []", (project3 / "Cargo.toml").read_text())
+        self.assertIn("// generated from english at D",
                       (project3 / "src/algorithms/english_stemmer.rs").read_text())
 
         e = fx2.commit("E")
@@ -329,6 +343,22 @@ class SyncScriptTests(unittest.TestCase):
         self.assertEqual(read_pin(project3)["commit"], d)
         self.assertIsNone(out)
         self.assertEqual(extra.read_text(encoding="utf-8"), "caller owned\n")
+        self.assertEqual(extra_sbl.read_text(), extra_sbl_content)
+
+    def test_relative_child_snowball_dir(self) -> None:
+        fx = Fixture(self.root / "fx")
+        n = fx.commit("N")
+        fx.tag("v1.0.0", n)
+        fx.publish()
+        project = make_project(self.root / "relative", fx.base)
+        cache = project / ".snowball-src"
+        git(project, "init", "-q", str(cache))
+        git(cache, "remote", "add", "origin", str(fx.origin))
+        _, out = self.sync_ok(project, "--snowball-dir", ".snowball-src")
+        self.assertEqual(out["upstream"], n)
+        self.assertEqual(git(cache, "rev-parse", "HEAD").stdout.strip(), n)
+        self.assertIn("// generated from english at N",
+                      (project / "src/algorithms/english_stemmer.rs").read_text())
 
     def test_generation_gate_skip_build_and_no_refetch(self) -> None:
         fx = Fixture(self.root / "fx")
@@ -357,7 +387,7 @@ class SyncScriptTests(unittest.TestCase):
         self.assertIn("// among N", (project / "src/among.rs").read_text())
         self.assertIn("license N", (project / "LICENSE-SNOWBALL").read_text())
         stemmer = project / "src/algorithms/english_stemmer.rs"
-        self.assertIn(f"// generated from english at {n}", stemmer.read_text())
+        self.assertIn("// generated from english at N", stemmer.read_text())
 
         # skip-build rewrites only the two version fields from the pinned checkout.
         git(checkout, "remote", "set-url", "origin", str(self.root / "missing.git"))
