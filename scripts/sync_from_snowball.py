@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Sync frostem sources from snowballstem/snowball main.
+"""Sync frostem sources from official stable Snowball v* release tags.
+
+The newest numeric stable release tag whose commit contains the current pin
+(in upstream-pin.toml) is selected. Older, diverged, or untagged main commits
+are never used, and there is no fallback to upstream main.
 
 Generates:
   - src/among.rs, src/snowball_env.rs (runtime)
@@ -18,7 +22,8 @@ Version policy (shared by local runs and daily CI):
            (CI uses this for API breaks and tag/crates.io collisions)
 
 Usage:
-  scripts/sync_from_snowball.py [--snowball-dir DIR] [--major N] [--minor YYYYMMDD] [--patch N]
+  scripts/sync_from_snowball.py [--snowball-dir DIR] [--release-commit SHA]
+    [--force] [--major N] [--minor YYYYMMDD] [--patch N]
 """
 
 from __future__ import annotations
@@ -29,11 +34,14 @@ import re
 import shutil
 import subprocess
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SNOWBALL_REPO = "https://github.com/snowballstem/snowball.git"
+STABLE_TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+TAG_REF_PREFIX = "refs/remotes/frostem-tags/"
 
 # Canonical algorithm names come from algorithms/*.sbl (full set, including curiosities).
 # modules.txt supplies aliases for Algorithm::from_name.
@@ -78,17 +86,306 @@ def discover_algorithms(snowball_dir: Path) -> list[str]:
     return algos
 
 
-def git_head_metadata(snowball_dir: Path) -> tuple[str, str, str]:
-    commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=snowball_dir, text=True
-    ).strip()
-    commit_time = subprocess.check_output(
-        ["git", "log", "-1", "--format=%cI"], cwd=snowball_dir, text=True
-    ).strip()
-    # Prefer annotated/describe version when on a tag; otherwise unreleased/main.
-    described = subprocess.check_output(
-        ["git", "describe", "--tags", "--always", "--dirty"], cwd=snowball_dir, text=True
-    ).strip()
+@dataclass(frozen=True)
+class StableRelease:
+    tag: str
+    version: tuple[int, int, int]
+    commit: str
+
+
+@dataclass(frozen=True)
+class ReleaseSelection:
+    release: StableRelease | None
+    status: str  # "newer", "equal", or "none"
+    skipped: tuple[tuple[StableRelease, str], ...] = ()
+
+
+def run_git(
+    cwd: Path,
+    *args: str,
+    check: bool = True,
+    echo: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    cmd = ["git", *args]
+    r = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    if echo:
+        print("+", " ".join(cmd), file=sys.stderr, flush=True)
+        if r.stdout:
+            sys.stderr.write(r.stdout)
+        if r.stderr:
+            sys.stderr.write(r.stderr)
+    if check and r.returncode != 0:
+        raise SystemExit(
+            f"git {' '.join(args)} failed in {cwd} (exit {r.returncode}): {r.stderr.strip()}"
+        )
+    return r
+
+
+def is_git_checkout(path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    r = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"],
+        cwd=path,
+        text=True,
+        capture_output=True,
+    )
+    if r.returncode != 0:
+        return False
+    return Path(r.stdout.strip()).resolve() == path.resolve()
+
+
+def is_shallow_repo(repo: Path) -> bool:
+    r = run_git(repo, "rev-parse", "--is-shallow-repository", check=False)
+    return r.returncode == 0 and r.stdout.strip() == "true"
+
+
+def ensure_upstream_repo(snowball_dir: Path | None) -> tuple[Path, bool]:
+    if snowball_dir is not None:
+        if not is_git_checkout(snowball_dir):
+            raise SystemExit(
+                f"invalid snowball dir (expected existing git checkout): {snowball_dir}"
+            )
+        return snowball_dir, False
+
+    cache = ROOT / ".snowball-src"
+    if cache.exists():
+        if is_git_checkout(cache):
+            return cache, True
+        if not cache.is_dir() or any(cache.iterdir()):
+            raise SystemExit(
+                f"invalid snowball cache dir (expected git checkout): {cache}"
+            )
+    else:
+        cache.mkdir(parents=True, exist_ok=True)
+
+    run_git(cache, "init", "-q", echo=True)
+    run_git(cache, "remote", "add", "origin", SNOWBALL_REPO, echo=True)
+    return cache, True
+
+
+def fetch_release_tags(repo: Path) -> None:
+    args = ["fetch", "--force", "--prune", "--no-tags"]
+    if is_shallow_repo(repo):
+        args.append("--unshallow")
+    args += ["origin", f"+refs/tags/*:{TAG_REF_PREFIX}*"]
+    r = run_git(repo, *args, check=False, echo=True)
+    if r.returncode != 0:
+        raise SystemExit(
+            f"failed to fetch Snowball release tags in {repo}: "
+            f"{r.stderr.strip() or f'git exited {r.returncode}'}"
+        )
+
+
+def git_commit_exists(repo: Path, commit: str) -> bool:
+    r = run_git(repo, "cat-file", "-e", f"{commit}^{{commit}}", check=False)
+    return r.returncode == 0
+
+
+def ensure_commit_available(repo: Path, commit: str) -> None:
+    if git_commit_exists(repo, commit):
+        return
+    r = run_git(repo, "fetch", "--no-tags", "origin", commit, check=False, echo=True)
+    if r.returncode != 0 or not git_commit_exists(repo, commit):
+        raise SystemExit(
+            f"failed to fetch Snowball commit {commit} from origin: "
+            f"{r.stderr.strip() or 'commit not found'}"
+        )
+
+
+def fetch_release_tags_and_pin(repo: Path, pin_commit: str | None) -> None:
+    fetch_release_tags(repo)
+    if pin_commit:
+        ensure_commit_available(repo, pin_commit)
+
+
+def list_stable_releases(repo: Path, *, require: bool = True) -> list[StableRelease]:
+    r = run_git(repo, "for-each-ref", "--format=%(refname)", TAG_REF_PREFIX)
+    releases: list[StableRelease] = []
+    for ref in r.stdout.splitlines():
+        ref = ref.strip()
+        tag = ref[len(TAG_REF_PREFIX) :]
+        m = STABLE_TAG_RE.fullmatch(tag)
+        if not m:
+            continue
+        peeled = run_git(repo, "rev-parse", "--verify", f"{ref}^{{commit}}", check=False)
+        if peeled.returncode != 0:
+            raise SystemExit(
+                f"Snowball stable tag {tag} does not resolve to a commit: "
+                f"{peeled.stderr.strip()}"
+            )
+        version = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        releases.append(StableRelease(tag, version, peeled.stdout.strip()))
+    if not releases and require:
+        raise SystemExit("no stable Snowball v* release tags found upstream")
+    releases.sort(key=lambda release: release.version, reverse=True)
+    return releases
+
+
+def stable_tag_for_commit(repo: Path, commit: str) -> str | None:
+    for release in list_stable_releases(repo, require=False):
+        if release.commit == commit:
+            return release.tag
+    return None
+
+
+def is_ancestor(repo: Path, ancestor: str, descendant: str) -> bool:
+    r = run_git(
+        repo,
+        "merge-base",
+        "--is-ancestor",
+        ancestor,
+        descendant,
+        check=False,
+    )
+    if r.returncode == 0:
+        return True
+    if r.returncode == 1:
+        return False
+    raise SystemExit(
+        f"cannot determine Snowball ancestry between {ancestor} and {descendant}: "
+        f"{r.stderr.strip() or f'git exited {r.returncode}'}"
+    )
+
+
+def select_release(
+    repo: Path,
+    releases: list[StableRelease],
+    pin_commit: str | None,
+) -> ReleaseSelection:
+    if not pin_commit:
+        return ReleaseSelection(release=releases[0], status="newer")
+
+    skipped: list[tuple[StableRelease, str]] = []
+    for release in releases:
+        if release.commit == pin_commit:
+            return ReleaseSelection(release, "equal", tuple(skipped))
+        if is_ancestor(repo, pin_commit, release.commit):
+            return ReleaseSelection(release, "newer", tuple(skipped))
+        reason = "older" if is_ancestor(repo, release.commit, pin_commit) else "diverged"
+        skipped.append((release, reason))
+    return ReleaseSelection(None, "none", tuple(skipped))
+
+
+def report_selection(selection: ReleaseSelection, pin_commit: str | None) -> None:
+    for release, reason in selection.skipped:
+        print(
+            f"Skipping Snowball {release.tag} ({release.commit[:12]}): "
+            f"{reason} relative to current pin {pin_commit[:12] if pin_commit else '<none>'}",
+            file=sys.stderr,
+            flush=True,
+        )
+    selected = selection.release
+    if selected is None:
+        print(
+            "No stable Snowball release contains the current pin; refusing to roll back",
+            file=sys.stderr,
+            flush=True,
+        )
+    elif selection.status == "equal":
+        print(
+            f"Selected Snowball stable release {selected.tag} ({selected.commit}) "
+            "matches current pin",
+            file=sys.stderr,
+            flush=True,
+        )
+    elif pin_commit:
+        print(
+            f"Selected Snowball stable release {selected.tag} ({selected.commit}) "
+            f"contains current pin {pin_commit[:12]}",
+            file=sys.stderr,
+            flush=True,
+        )
+    else:
+        print(
+            f"Selected Snowball stable release {selected.tag} ({selected.commit}) "
+            "with no current pin",
+            file=sys.stderr,
+            flush=True,
+        )
+
+
+def prepare_release_selection(
+    snowball_dir: Path | None, pin_commit: str | None
+) -> tuple[Path, bool, ReleaseSelection]:
+    repo, managed = ensure_upstream_repo(snowball_dir)
+    fetch_release_tags_and_pin(repo, pin_commit)
+    releases = list_stable_releases(repo)
+    return repo, managed, select_release(repo, releases, pin_commit)
+
+
+def prepare_explicit_release(
+    repo: Path, pin_commit: str | None, release_commit: str
+) -> None:
+    if not re.fullmatch(r"[0-9a-f]{40}", release_commit):
+        raise SystemExit(f"invalid --release-commit: {release_commit!r}")
+    if is_shallow_repo(repo):
+        fetch_release_tags(repo)
+    ensure_commit_available(repo, release_commit)
+    if pin_commit:
+        ensure_commit_available(repo, pin_commit)
+    if (
+        pin_commit
+        and release_commit != pin_commit
+        and not is_ancestor(repo, pin_commit, release_commit)
+    ):
+        raise SystemExit(
+            f"refusing to sync Snowball commit {release_commit}: current pin "
+            f"{pin_commit} is not an ancestor (would roll back or diverge)"
+        )
+
+
+def checkout_exact(repo: Path, commit: str, *, managed: bool) -> None:
+    if not managed:
+        status = run_git(repo, "status", "--porcelain", "--untracked-files=no")
+        if status.stdout.strip():
+            raise SystemExit(
+                f"refusing to use dirty snowball checkout {repo}; "
+                "commit or stash tracked changes first"
+            )
+
+    head = run_git(repo, "rev-parse", "--verify", "HEAD", check=False)
+    current = head.stdout.strip() if head.returncode == 0 else None
+    if managed:
+        if current != commit:
+            run_git(repo, "clean", "-fdx", echo=True)
+        # Reset tracked files to the exact commit while preserving untracked
+        # generated stemmers when --skip-build reuses the same commit.
+        run_git(repo, "checkout", "--detach", "--force", commit, echo=True)
+    elif current != commit:
+        r = run_git(repo, "checkout", "--detach", commit, check=False, echo=True)
+        if r.returncode != 0:
+            raise SystemExit(
+                f"failed to check out Snowball commit {commit} in {repo}: "
+                f"{r.stderr.strip()}"
+            )
+
+    actual = run_git(repo, "rev-parse", "HEAD").stdout.strip()
+    if actual != commit:
+        raise SystemExit(
+            f"Snowball checkout HEAD is {actual}, expected {commit}; refusing stale checkout"
+        )
+
+
+def git_head_metadata(
+    snowball_dir: Path, expected_commit: str, tag: str | None = None
+) -> tuple[str, str, str]:
+    commit = run_git(snowball_dir, "rev-parse", "HEAD").stdout.strip()
+    if commit != expected_commit:
+        raise SystemExit(
+            f"Snowball checkout HEAD is {commit}, expected {expected_commit}"
+        )
+    commit_time = run_git(
+        snowball_dir, "log", "-1", "--format=%cI"
+    ).stdout.strip()
+    if tag is None:
+        tag = stable_tag_for_commit(snowball_dir, expected_commit)
+    if tag is not None:
+        described = tag
+    else:
+        described = run_git(
+            snowball_dir, "describe", "--tags", "--always", "--dirty"
+        ).stdout.strip()
     return commit, commit_time, described
 
 
@@ -101,30 +398,12 @@ def utc_yyyymmdd(commit_time: str) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y%m%d")
 
 
-def ensure_snowball(snowball_dir: Path | None) -> Path:
-    if snowball_dir is not None:
-        if not (snowball_dir / "algorithms").is_dir():
-            raise SystemExit(f"invalid snowball dir: {snowball_dir}")
-        run(["git", "fetch", "origin", "main"], cwd=snowball_dir, check=False)
-        run(["git", "checkout", "main"], cwd=snowball_dir, check=False)
-        run(["git", "pull", "--ff-only", "origin", "main"], cwd=snowball_dir, check=False)
-        return snowball_dir
-
-    cache = ROOT / ".snowball-src"
-    if (cache / ".git").is_dir():
-        run(["git", "fetch", "origin", "main"], cwd=cache)
-        run(["git", "checkout", "main"], cwd=cache)
-        run(["git", "reset", "--hard", "origin/main"], cwd=cache)
-        return cache
-
-    run(["git", "clone", "--depth", "1", SNOWBALL_REPO, str(cache)])
-    return cache
-
-
 def build_and_generate(snowball_dir: Path, algorithms: list[str]) -> None:
     run(["make", "snowball", f"-j{os.cpu_count() or 4}"], cwd=snowball_dir)
     out_dir = snowball_dir / "rust" / "src" / "snowball" / "algorithms"
     out_dir.mkdir(parents=True, exist_ok=True)
+    for stale in out_dir.glob("*_stemmer.rs"):
+        stale.unlink()
     snowball_bin = snowball_dir / "snowball"
     for algo in algorithms:
         sbl = snowball_dir / "algorithms" / f"{algo}.sbl"
@@ -391,42 +670,18 @@ def parse_pin_commit() -> str | None:
     if not pin.is_file():
         return None
     m = re.search(r'(?m)^commit\s*=\s*"([^"]+)"', pin.read_text(encoding="utf-8"))
-    return m.group(1) if m else None
-
-
-def git_commit_exists(snowball_dir: Path, commit: str) -> bool:
-    r = subprocess.run(
-        ["git", "cat-file", "-e", f"{commit}^{{commit}}"],
-        cwd=snowball_dir,
-        capture_output=True,
-        text=True,
-    )
-    return r.returncode == 0
-
-
-def ensure_commit_available(snowball_dir: Path, commit: str) -> bool:
-    """Make sure `commit` is available in snowball_dir (shallow clones often lack it)."""
-    if git_commit_exists(snowball_dir, commit):
-        return True
-    r = subprocess.run(
-        ["git", "fetch", "--depth", "1", "origin", commit],
-        cwd=snowball_dir,
-        capture_output=True,
-        text=True,
-    )
-    if r.returncode != 0:
-        print(
-            f"warning: could not fetch {commit} for algorithms/ diff: {r.stderr.strip()}",
-            flush=True,
-        )
-        return False
-    return git_commit_exists(snowball_dir, commit)
+    if not m:
+        return None
+    commit = m.group(1).lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise SystemExit(f"invalid upstream-pin.toml commit: {m.group(1)!r}")
+    return commit
 
 
 def algorithms_changed(
     snowball_dir: Path, old_commit: str | None, new_commit: str
 ) -> bool:
-    """True when upstream algorithms/ differs between pin and HEAD (or cannot tell)."""
+    """True when upstream algorithms/ differs between pin and selected commit."""
     if not old_commit:
         print("No previous upstream pin; treating algorithms/ as changed", flush=True)
         return True
@@ -436,17 +691,16 @@ def algorithms_changed(
             flush=True,
         )
         return False
-    if not ensure_commit_available(snowball_dir, old_commit):
-        print(
-            "warning: treating algorithms/ as changed (conservative)",
-            flush=True,
-        )
-        return True
-    r = subprocess.run(
-        ["git", "diff", "--quiet", old_commit, new_commit, "--", "algorithms/"],
-        cwd=snowball_dir,
-        capture_output=True,
-        text=True,
+    ensure_commit_available(snowball_dir, old_commit)
+    r = run_git(
+        snowball_dir,
+        "diff",
+        "--quiet",
+        old_commit,
+        new_commit,
+        "--",
+        "algorithms/",
+        check=False,
     )
     if r.returncode == 0:
         print(
@@ -459,20 +713,21 @@ def algorithms_changed(
             f"Upstream algorithms/ changed ({old_commit[:12]} -> {new_commit[:12]})",
             flush=True,
         )
-        stat = subprocess.run(
-            ["git", "diff", "--stat", old_commit, new_commit, "--", "algorithms/"],
-            cwd=snowball_dir,
-            capture_output=True,
-            text=True,
+        stat = run_git(
+            snowball_dir,
+            "diff",
+            "--stat",
+            old_commit,
+            new_commit,
+            "--",
+            "algorithms/",
         )
         if stat.stdout.strip():
             print(stat.stdout.rstrip(), flush=True)
         return True
-    print(
-        f"warning: git diff failed ({r.stderr.strip()}); treating algorithms/ as changed",
-        flush=True,
+    raise SystemExit(
+        f"failed to compare Snowball algorithms/: {r.stderr.strip() or f'git exited {r.returncode}'}"
     )
-    return True
 
 
 def resolve_version(
@@ -554,13 +809,74 @@ def main() -> int:
         action="store_true",
         help="Skip make/snowball generation; reuse existing generated files in tree",
     )
+    parser.add_argument(
+        "--resolve-release",
+        action="store_true",
+        help="Resolve the eligible stable Snowball release for upstream-pin.toml and print key=value output without generating",
+    )
+    parser.add_argument(
+        "--release-commit",
+        default=None,
+        help="Sync this exact resolved stable release commit (must contain the current pin or match it)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-sync when the selected stable release matches the current pin (never rolls back)",
+    )
     args = parser.parse_args()
+
+    if args.resolve_release and args.release_commit:
+        parser.error("--resolve-release cannot be combined with --release-commit")
 
     # Capture pin + version before any rewrite so local and CI share one gate.
     pin_commit = parse_pin_commit()
     prev_major, prev_minor, prev_patch = parse_current_version()
 
-    snowball_dir = ensure_snowball(args.snowball_dir)
+    if args.resolve_release:
+        repo, _ = ensure_upstream_repo(args.snowball_dir)
+        fetch_release_tags_and_pin(repo, pin_commit)
+        releases = list_stable_releases(repo)
+        selection = select_release(repo, releases, pin_commit)
+        report_selection(selection, pin_commit)
+        selected = selection.release
+        print(f"tag={selected.tag if selected else ''}")
+        print(f"commit={selected.commit if selected else ''}")
+        print(f"status={selection.status}")
+        return 0
+
+    if args.release_commit:
+        target_commit = args.release_commit.strip()
+        repo, managed = ensure_upstream_repo(args.snowball_dir)
+        prepare_explicit_release(repo, pin_commit, target_commit)
+        target_tag = stable_tag_for_commit(repo, target_commit)
+    else:
+        repo, managed, selection = prepare_release_selection(
+            args.snowball_dir, pin_commit
+        )
+        report_selection(selection, pin_commit)
+        if selection.status == "none":
+            print(
+                "No stable Snowball release contains the current upstream pin; "
+                "nothing to do (no rollback)."
+            )
+            return 0
+        allow_equal = args.force or any(
+            value is not None for value in (args.major, args.minor, args.patch)
+        )
+        if selection.status == "equal" and not allow_equal:
+            assert selection.release is not None
+            print(
+                f"Snowball pin is already at stable release {selection.release.tag} "
+                f"({selection.release.commit}); nothing to do."
+            )
+            return 0
+        assert selection.release is not None
+        target_commit = selection.release.commit
+        target_tag = selection.release.tag
+
+    checkout_exact(repo, target_commit, managed=managed)
+    snowball_dir = repo
     algorithms = discover_algorithms(snowball_dir)
     print(f"algorithms ({len(algorithms)}): {', '.join(algorithms)}")
 
@@ -569,7 +885,9 @@ def main() -> int:
 
     copy_runtime(snowball_dir)
 
-    commit, commit_time, described = git_head_metadata(snowball_dir)
+    commit, commit_time, described = git_head_metadata(
+        snowball_dir, target_commit, target_tag
+    )
     major, minor, patch, alg_changed = resolve_version(
         snowball_dir=snowball_dir,
         commit=commit,

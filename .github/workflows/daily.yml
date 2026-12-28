@@ -1,8 +1,8 @@
 name: daily-upstream
 
-# Tracks snowballstem/snowball main, commits the regenerated sources and version bump,
-# then creates the v* tag/GitHub Release and publishes the crate through crates.io
-# Trusted Publishing (OIDC).
+# Tracks official stable snowballstem/snowball v* release tags (never upstream main),
+# commits the regenerated sources and version bump, then creates the v* tag/GitHub
+# Release and publishes the crate through crates.io Trusted Publishing (OIDC).
 #
 # The tag is created with GITHUB_TOKEN. GitHub does not start workflows for events
 # caused by GITHUB_TOKEN, so this run cannot trigger .github/workflows/publish.yml;
@@ -23,13 +23,14 @@ name: daily-upstream
 
 on:
   schedule:
-    # Once per day (UTC). Policy: detect HEAD once daily; publish when it moved.
+    # Once per day (UTC). Policy: select the newest eligible stable Snowball release
+    # once daily and publish when the pin advances to it; no fallback to upstream main.
     # Version bump lives in scripts/sync_from_snowball.py (algorithms/ gate).
     - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Publish even if upstream pin already matches HEAD (initial release)"
+        description: "Publish even if upstream pin already matches the selected stable release (never rolls back)"
         type: boolean
         default: false
 
@@ -94,37 +95,72 @@ jobs:
             echo "tag=${prev_tag}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Resolve snowball main HEAD
+      - name: Resolve Snowball stable release
         id: upstream
-        run: |
-          sha=$(git ls-remote https://github.com/snowballstem/snowball.git refs/heads/main | awk '{print $1}')
-          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "failed to resolve a valid upstream main commit: '$sha'" >&2
-            exit 1
-          fi
-          echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "Upstream main HEAD: $sha"
+        run: python3 scripts/sync_from_snowball.py --resolve-release >> "$GITHUB_OUTPUT"
 
       - name: Detect upstream change
         id: changed
+        env:
+          STATUS: ${{ steps.upstream.outputs.status }}
+          TAG: ${{ steps.upstream.outputs.tag }}
+          NEW: ${{ steps.upstream.outputs.commit }}
+          OLD: ${{ steps.pin.outputs.commit }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
         run: |
-          new="${{ steps.upstream.outputs.commit }}"
-          old="${{ steps.pin.outputs.commit }}"
-          force="${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}"
-          if [[ "$force" == "true" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Force publish requested for $new"
-          elif [[ -n "$old" && "$old" == "$new" ]]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream HEAD unchanged ($new); nothing to publish."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Upstream moved: ${old:-<none>} -> $new"
-          fi
+          set -euo pipefail
+          case "$STATUS" in
+            newer)
+              if ! [[ "$NEW" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "resolver returned an invalid release commit: '$NEW'" >&2
+                exit 1
+              fi
+              if [[ -n "$OLD" && "$OLD" == "$NEW" ]]; then
+                echo "resolver reported a newer release with the unchanged commit $NEW" >&2
+                exit 1
+              fi
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream stable release selected: ${TAG} (${NEW}); pin ${OLD:-<none>} -> $NEW"
+              ;;
+            equal)
+              if ! [[ "$NEW" =~ ^[0-9a-f]{40}$ ]]; then
+                echo "resolver returned an invalid release commit: '$NEW'" >&2
+                exit 1
+              fi
+              if [[ "$FORCE" == "true" ]]; then
+                echo "changed=true" >> "$GITHUB_OUTPUT"
+                echo "Force publish requested for already-pinned stable release ${TAG} ($NEW)"
+              else
+                echo "changed=false" >> "$GITHUB_OUTPUT"
+                echo "Upstream pin already matches stable release ${TAG} ($NEW); nothing to publish."
+              fi
+              ;;
+            none)
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              if [[ "$FORCE" == "true" ]]; then
+                echo "Force ignored: no stable release contains current pin ${OLD:-<none>}; refusing to roll back."
+              else
+                echo "No stable release contains current pin ${OLD:-<none>}; nothing to publish (no rollback)."
+              fi
+              ;;
+            *)
+              echo "unexpected Snowball release status: '$STATUS'" >&2
+              exit 1
+              ;;
+          esac
 
-      - name: Sync from snowball main
+      - name: Sync from selected Snowball release
         if: steps.changed.outputs.changed == 'true'
-        run: python3 scripts/sync_from_snowball.py
+        env:
+          RELEASE_COMMIT: ${{ steps.upstream.outputs.commit }}
+        run: |
+          set -euo pipefail
+          python3 scripts/sync_from_snowball.py --release-commit "$RELEASE_COMMIT"
+          pin=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)
+          if [[ "$pin" != "$RELEASE_COMMIT" ]]; then
+            echo "sync wrote pin '$pin' but selected release was '$RELEASE_COMMIT'" >&2
+            exit 1
+          fi
 
       - name: Decide version (semver-checks + collision; algorithms gate is in sync script)
         if: steps.changed.outputs.changed == 'true'
@@ -186,8 +222,10 @@ jobs:
           fi
 
           if [[ "$rewrite" == "true" ]]; then
-            # Pin is already at HEAD; pass explicit components so the gate is not re-applied.
-            python3 scripts/sync_from_snowball.py --skip-build --snowball-dir .snowball-src \
+            # Pin already matches the selected release commit; keep that exact commit and
+            # pass explicit components so the algorithms gate is not re-applied.
+            python3 scripts/sync_from_snowball.py --skip-build \
+              --release-commit "${{ steps.upstream.outputs.commit }}" \
               --major "$major" --minor "$minor" --patch "$patch"
           fi
 
@@ -364,7 +402,11 @@ jobs:
           PREVIOUS_VERSION: ${{ needs.sync.outputs.previous_version }}
         run: |
           set -euo pipefail
-          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+          # Fetch the exact selected release commit; never track upstream main here.
+          git init -q .snowball-src
+          git -C .snowball-src remote add origin https://github.com/snowballstem/snowball.git
+          git -C .snowball-src fetch --depth 1 --no-tags origin "$NEW_UPSTREAM"
+          git -C .snowball-src checkout -q --detach FETCH_HEAD
           python3 scripts/generate_release_notes.py \
             --version "$VERSION" \
             --old-upstream "$OLD_UPSTREAM" \
