@@ -132,9 +132,12 @@ jobs:
             old_upstream=$(git show "${previous_tag}:upstream-pin.toml" | sed -n 's/^commit = "\([^"]*\)"/\1/p')
           fi
 
-          # Shallow clone is enough: the script fetches the single commits it needs and
-          # reads the commit list from the GitHub compare API.
-          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+          # Fetch only the exact pinned upstream commit (never upstream main); the
+          # script fetches the previous pin as needed and uses the GitHub compare API.
+          git init -q .snowball-src
+          git -C .snowball-src remote add origin https://github.com/snowballstem/snowball.git
+          git -C .snowball-src fetch --depth 1 --no-tags origin "$new_upstream"
+          git -C .snowball-src checkout -q --detach FETCH_HEAD
 
           python3 scripts/generate_release_notes.py \
             --version "$VERSION" \

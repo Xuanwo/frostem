@@ -1,8 +1,8 @@
 name: daily-upstream
 
-# Tracks snowballstem/snowball main, commits the regenerated sources and version bump,
-# then creates the v* tag/GitHub Release and publishes the crate through crates.io
-# Trusted Publishing (OIDC).
+# Tracks official stable snowballstem/snowball v* release tags (never upstream main),
+# commits the regenerated sources and version bump, then creates the v* tag/GitHub
+# Release and publishes the crate through crates.io Trusted Publishing (OIDC).
 #
 # The tag is created with GITHUB_TOKEN. GitHub does not start workflows for events
 # caused by GITHUB_TOKEN, so this run cannot trigger .github/workflows/publish.yml;
@@ -23,13 +23,14 @@ name: daily-upstream
 
 on:
   schedule:
-    # Once per day (UTC). Policy: detect HEAD once daily; publish when it moved.
+    # Once per day (UTC). Policy: select the newest eligible stable Snowball release
+    # once daily and publish when the pin advances to it; no fallback to upstream main.
     # Version bump lives in scripts/sync_from_snowball.py (algorithms/ gate).
     - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Publish even if upstream pin already matches HEAD (initial release)"
+        description: "Publish even if upstream pin already matches the selected stable release (never rolls back)"
         type: boolean
         default: false
 
@@ -48,10 +49,10 @@ jobs:
       contents: read
     outputs:
       base_sha: ${{ github.sha }}
-      changed: ${{ steps.changed.outputs.changed }}
-      upstream: ${{ steps.upstream.outputs.commit }}
+      changed: ${{ steps.sync.outputs.changed }}
+      upstream: ${{ steps.sync.outputs.upstream }}
       version: ${{ steps.version.outputs.version }}
-      previous_upstream: ${{ steps.pin.outputs.commit }}
+      previous_upstream: ${{ steps.sync.outputs.previous_upstream }}
       previous_version: ${{ steps.pin.outputs.version }}
       previous_tag: ${{ steps.pin.outputs.tag }}
     steps:
@@ -75,16 +76,12 @@ jobs:
         with:
           crate: cargo-semver-checks
 
-      - name: Read current upstream pin and previous release
+      - name: Read previous release metadata
         id: pin
         run: |
-          if [[ -f upstream-pin.toml ]]; then
-            echo "commit=$(sed -n 's/^commit = "\([^"]*\)"/\1/p' upstream-pin.toml)" >> "$GITHUB_OUTPUT"
-          else
-            echo "commit=" >> "$GITHUB_OUTPUT"
-          fi
+          set -euo pipefail
           # Previous crate version / tag (before this sync rewrites Cargo.toml).
-          prev_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+          prev_version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
           echo "version=${prev_version}" >> "$GITHUB_OUTPUT"
           if [[ -n "$prev_version" ]] && git rev-parse "v${prev_version}" >/dev/null 2>&1; then
             echo "tag=v${prev_version}" >> "$GITHUB_OUTPUT"
@@ -94,40 +91,20 @@ jobs:
             echo "tag=${prev_tag}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Resolve snowball main HEAD
-        id: upstream
+      - name: Sync from Snowball stable release
+        id: sync
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}
         run: |
-          sha=$(git ls-remote https://github.com/snowballstem/snowball.git refs/heads/main | awk '{print $1}')
-          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "failed to resolve a valid upstream main commit: '$sha'" >&2
-            exit 1
+          set -euo pipefail
+          args=(--output-file "$GITHUB_OUTPUT")
+          if [[ "$FORCE" == "true" ]]; then
+            args+=(--force)
           fi
-          echo "commit=$sha" >> "$GITHUB_OUTPUT"
-          echo "Upstream main HEAD: $sha"
-
-      - name: Detect upstream change
-        id: changed
-        run: |
-          new="${{ steps.upstream.outputs.commit }}"
-          old="${{ steps.pin.outputs.commit }}"
-          force="${{ github.event_name == 'workflow_dispatch' && inputs.force || false }}"
-          if [[ "$force" == "true" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Force publish requested for $new"
-          elif [[ -n "$old" && "$old" == "$new" ]]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream HEAD unchanged ($new); nothing to publish."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "Upstream moved: ${old:-<none>} -> $new"
-          fi
-
-      - name: Sync from snowball main
-        if: steps.changed.outputs.changed == 'true'
-        run: python3 scripts/sync_from_snowball.py
+          python3 scripts/sync_from_snowball.py "${args[@]}"
 
       - name: Decide version (semver-checks + collision; algorithms gate is in sync script)
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         id: version
         run: |
           set -euo pipefail
@@ -186,8 +163,9 @@ jobs:
           fi
 
           if [[ "$rewrite" == "true" ]]; then
-            # Pin is already at HEAD; pass explicit components so the gate is not re-applied.
-            python3 scripts/sync_from_snowball.py --skip-build --snowball-dir .snowball-src \
+            # Reuse the already-pinned checkout; skip-build only rewrites the two
+            # version fields and never refetches or reselects upstream.
+            python3 scripts/sync_from_snowball.py --skip-build \
               --major "$major" --minor "$minor" --patch "$patch"
           fi
 
@@ -195,7 +173,7 @@ jobs:
           echo "Resolved version: $version"
 
       - name: Test
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: cargo test
 
       # Build and verify the exact package that will be released, here in the read-only
@@ -203,7 +181,7 @@ jobs:
       # uploads with --no-verify, so it never compiles generated code while holding an
       # OIDC token; the release job never runs generated code at all.
       - name: Verify the final package (read-only)
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           # The upstream checkout is scratch input for generation and version rewriting,
@@ -216,7 +194,7 @@ jobs:
       # Fails the run instead of silently dropping output if the sync scripts ever start
       # writing outside the set that is packaged (see `include` in Cargo.toml).
       - name: Verify the sync only touched generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           changed=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u )
@@ -233,7 +211,7 @@ jobs:
           printf 'generated changes:\n%s\n' "$changed"
 
       - name: Stage the generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         run: |
           set -euo pipefail
           generated="${RUNNER_TEMP}/generated"
@@ -243,7 +221,7 @@ jobs:
           cp Cargo.toml upstream-pin.toml LICENSE-SNOWBALL "$generated/"
 
       - name: Upload the generated files
-        if: steps.changed.outputs.changed == 'true'
+        if: steps.sync.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: generated
@@ -364,7 +342,11 @@ jobs:
           PREVIOUS_VERSION: ${{ needs.sync.outputs.previous_version }}
         run: |
           set -euo pipefail
-          git clone --depth 1 https://github.com/snowballstem/snowball.git .snowball-src
+          # Fetch the exact selected release commit; never track upstream main here.
+          git init -q .snowball-src
+          git -C .snowball-src remote add origin https://github.com/snowballstem/snowball.git
+          git -C .snowball-src fetch --depth 1 --no-tags origin "$NEW_UPSTREAM"
+          git -C .snowball-src checkout -q --detach FETCH_HEAD
           python3 scripts/generate_release_notes.py \
             --version "$VERSION" \
             --old-upstream "$OLD_UPSTREAM" \

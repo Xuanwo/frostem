@@ -2,7 +2,7 @@
 
 Pre-built [Snowball](https://snowballstem.org/) stemmers for Rust.
 
-frostem tracks upstream [`snowballstem/snowball`](https://github.com/snowballstem/snowball) **`main`** and publishes the generated Rust stemmers behind a small, stable facade. You do not need the Snowball compiler at build time.
+frostem tracks official stable release tags of upstream [`snowballstem/snowball`](https://github.com/snowballstem/snowball) (it never follows `main`) and publishes the generated Rust stemmers behind a small, stable facade. You do not need the Snowball compiler at build time.
 
 ## Install
 
@@ -50,8 +50,9 @@ this repository, not exposed as Rust API. Consumers should rely on the crate
 Example: `1.20260729.0` — facade API v1; last upstream **algorithm** change on 2026-07-29 UTC.
 
 - API breaks are detected with [`cargo-semver-checks`](https://github.com/obi1kenobi/cargo-semver-checks) and bump **major**.
-- Daily automation publishes whenever upstream `main` HEAD advances: it syncs, bumps the version, tags, creates a GitHub Release, and publishes through crates.io Trusted Publishing.
-- **minor** advances only when upstream `algorithms/` differs from the previous pin (stem definitions / new or removed `.sbl` files). The minor number is that commit’s UTC `YYYYMMDD`.
+- Daily automation resolves the newest official stable Snowball `vMAJOR.MINOR.PATCH` release tag (by numeric version) whose commit contains the current pin. It skips older or diverged tags, never falls back to upstream `main`, and publishes when the selected release advances the pin: it syncs, bumps the version, tags, creates a GitHub Release, and publishes through crates.io Trusted Publishing.
+- The selected tag is resolved to an exact commit SHA once per run; generation and release use that SHA. If the pin already matches that commit, the run is a no-op by default (`workflow_dispatch` force re-syncs the same eligible release, never an older one).
+- **minor** advances only when upstream `algorithms/` differs from the previous pin (stem definitions / new or removed `.sbl` files). The minor number is that release commit’s UTC `YYYYMMDD`.
 - Upstream movement that does **not** touch `algorithms/` (compiler, runtime, docs, other backends, …) keeps the previous minor and bumps **patch**.
 - Tag or crates.io version collisions also bump **patch**.
 
@@ -65,17 +66,27 @@ Use `Algorithm::all()` for the set enabled in a given build.
 
 ## Maintenance
 
-Regenerate from upstream (requires a C toolchain and `make`):
+Regenerate from the newest eligible stable Snowball release (requires Python 3.11+,
+a C toolchain and `make`):
 
 ```bash
 python3 scripts/sync_from_snowball.py
 cargo test
 ```
 
+By default the script selects the highest numeric stable `v*` release tag whose
+commit contains the current pin in `upstream-pin.toml`. Older or diverged tags are
+skipped, there is no fallback to upstream `main`, and an already-matching commit is
+a no-op. It checks out that exact tag commit before generating. An existing
+`upstream-pin.toml` must parse as TOML with a full 40-hex `commit`; only a missing
+file bootstraps from the newest stable release.
+
 Options:
 
 ```text
---snowball-dir DIR   use an existing checkout instead of .snowball-src
+--snowball-dir DIR   use an existing clean checkout instead of .snowball-src
+--force              re-sync even if the selected release matches the current pin
+--skip-build         reuse the pinned checkout to apply version overrides only
 --major N            override major (default: keep current)
 --minor YYYYMMDD     override minor (default: algorithms/ gate)
 --patch N            override patch (default: algorithms/ gate)
@@ -83,12 +94,13 @@ Options:
 
 `scripts/sync_from_snowball.py` applies the algorithms gate locally and in CI:
 if upstream `algorithms/` changed vs `upstream-pin.toml`, minor becomes the
-commit’s UTC `YYYYMMDD` and patch is `0`; otherwise minor is kept and patch
+release commit’s UTC `YYYYMMDD` and patch is `0`; otherwise minor is kept and patch
 increments. Daily CI only adds major bumps from `cargo-semver-checks` and
 extra patch bumps for tag/crates.io collisions.
 
-CI runs a daily sync against `main`. When the upstream pin changes, it commits the
-regenerated sources and version bump, creates a `v*` tag and [GitHub Release](https://github.com/Xuanwo/frostem/releases)
+CI checks official stable Snowball release tags daily. When a newer eligible
+release is selected, it commits the regenerated sources and version bump, creates
+a `v*` tag and [GitHub Release](https://github.com/Xuanwo/frostem/releases)
 whose notes summarize Snowball upstream commits and frostem changes since the
 previous tag, and publishes the commit to crates.io (Trusted Publishing / OIDC).
 The sync job runs all upstream code (including snowball’s `make` and generator) with

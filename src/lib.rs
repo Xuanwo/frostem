@@ -1,7 +1,7 @@
 //! Pre-built [Snowball](https://snowballstem.org/) stemmers for Rust.
 //!
-//! frostem tracks upstream `snowballstem/snowball` `main` and publishes
-//! generated Rust stemmers behind a small, stable facade.
+//! frostem tracks official stable `snowballstem/snowball` release tags and
+//! publishes generated Rust stemmers behind a small, stable facade.
 //!
 //! # Versioning
 //!
