@@ -449,23 +449,47 @@ def write_dispatch(algorithms: list[str], dest: Path) -> None:
 def read_variant_order(dest: Path) -> list[str]:
     """Read existing algorithm ids in their checked-in enum declaration order."""
     if not dest.is_file():
-        return []
+        raise SystemExit(f"cannot preserve variant order: missing {dest}")
     text = dest.read_text(encoding="utf-8")
     block = re.search(r"(?ms)^pub enum Algorithm \{\n(.*?)^\}\n", text)
     if block is None:
         raise SystemExit(f"failed to locate Algorithm enum in {dest}")
     order: list[str] = []
+    seen: set[str] = set()
     pending: str | None = None
     for line in block.group(1).splitlines():
-        cfg = re.fullmatch(r'\s*#\[cfg\(feature = "([^"]+)"\)\]\s*', line)
+        if not line.strip() or line.lstrip().startswith("//"):
+            continue
+        cfg = re.fullmatch(
+            r'\s*#\[cfg\(feature = "([^"]+)"\)\]\s*(?://.*)?', line
+        )
         if cfg:
+            if pending is not None:
+                raise SystemExit(
+                    f"cfg for {cfg.group(1)!r} before variant for {pending!r} in {dest}"
+                )
             pending = cfg.group(1)
             continue
-        if re.fullmatch(r"\s*[A-Z][A-Za-z0-9_]*,\s*", line):
+        variant = re.fullmatch(
+            r"\s*([A-Z][A-Za-z0-9_]*),\s*(?://.*)?", line
+        )
+        if variant:
             if pending is None:
-                raise SystemExit(f"variant without cfg feature in {dest}")
+                raise SystemExit(f"variant without cfg feature in {dest}: {line!r}")
+            if variant.group(1) != to_pascal(pending):
+                raise SystemExit(
+                    f"variant {variant.group(1)!r} does not match feature "
+                    f"{pending!r} in {dest}"
+                )
+            if pending in seen:
+                raise SystemExit(f"duplicate variant feature {pending!r} in {dest}")
             order.append(pending)
+            seen.add(pending)
             pending = None
+            continue
+        raise SystemExit(f"unrecognized Algorithm enum line in {dest}: {line!r}")
+    if pending is not None:
+        raise SystemExit(f"cfg feature {pending!r} without variant in {dest}")
     return order
 
 
@@ -545,7 +569,7 @@ def write_algorithm_enum(
     lines.append("    /// ```")
     lines.append("    pub const fn name(self) -> &'static str {")
     lines.append("        match self {")
-    for algo in enum_order:
+    for algo in algorithms:
         variant = to_pascal(algo)
         lines.append(f'            #[cfg(feature = "{algo}")]')
         lines.append(f'            Self::{variant} => "{algo}",')
