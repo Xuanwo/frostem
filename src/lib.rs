@@ -6,8 +6,9 @@
 //! # Versioning
 //!
 //! - **major** — frostem public Rust API
-//! - **minor** — UTC date (`YYYYMMDD`) of the upstream commit that last
-//!   changed `algorithms/` (stem definitions)
+//! - **minor** — UTC date (`YYYYMMDD`) of the selected upstream release
+//!   commit when `algorithms/` differs from the previous pin; otherwise keep
+//!   the previous minor
 //! - **patch** — releases with no `algorithms/` change (codegen/runtime-only
 //!   upstream sync, frostem-only fixes, version collisions)
 //!
@@ -99,6 +100,9 @@ mod tests {
     fn all_algorithms_non_empty_with_defaults() {
         // default features enable all
         assert!(!Algorithm::all().is_empty());
+        for pair in Algorithm::all().windows(2) {
+            assert!(pair[0].name() < pair[1].name());
+        }
         for algo in Algorithm::all() {
             let stemmer = Stemmer::new(*algo);
             // smoke: stemming empty / short string must not panic

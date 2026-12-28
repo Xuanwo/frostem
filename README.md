@@ -44,10 +44,10 @@ this repository, not exposed as Rust API. Consumers should rely on the crate
 | Component | Meaning |
 |-----------|---------|
 | **major** | frostem public Rust API |
-| **minor** | UTC date (`YYYYMMDD`) of the upstream commit that last changed `algorithms/` |
+| **minor** | UTC date (`YYYYMMDD`) of the selected upstream release commit when `algorithms/` differs from the previous pin; otherwise unchanged |
 | **patch** | Releases with no `algorithms/` change (codegen/runtime-only upstream sync, frostem-only fixes, collisions) |
 
-Example: `1.20260729.0` — facade API v1; last upstream **algorithm** change on 2026-07-29 UTC.
+Example: `1.20260729.0` — facade API v1; `algorithms/` differed from the previous pin and the selected upstream release commit's UTC date is 2026-07-29.
 
 - API breaks are detected with [`cargo-semver-checks`](https://github.com/obi1kenobi/cargo-semver-checks) and bump **major**.
 - Daily automation resolves the newest official stable Snowball `vMAJOR.MINOR.PATCH` release tag (by numeric version) whose commit contains the current pin. It skips older or diverged tags, never falls back to upstream `main`, and publishes when the selected release advances the pin: it syncs, bumps the version, tags, creates a GitHub Release, and publishes through crates.io Trusted Publishing.
