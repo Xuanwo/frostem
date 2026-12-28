@@ -6,10 +6,10 @@
 //! `snowballstem/snowball` release tags and does not follow `main`. Earlier
 //! releases were built from development snapshots of upstream `main`; some
 //! snapshot pins also matched a Snowball release tag. `3.20261223.1` is a
-//! 2026-12-23 development snapshot ahead of Snowball `v3.2.1`. It stays
-//! available, and sync advances past a snapshot only when a qualifying stable
-//! tag contains the pinned commit; older or diverged stable tags are skipped
-//! rather than rolling back stemming behavior.
+//! development snapshot of upstream `main` at `3cc18577`, ahead of Snowball
+//! `v3.2.1`. It stays available, and sync advances past a snapshot only when a
+//! qualifying stable tag contains the pinned commit; older or diverged stable
+//! tags are skipped rather than rolling back stemming behavior.
 //!
 //! # Versioning
 //!

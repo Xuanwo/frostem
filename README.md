@@ -4,7 +4,7 @@ Pre-built [Snowball](https://snowballstem.org/) stemmers for Rust.
 
 frostem publishes generated Rust stemmers behind a small, stable facade. You do not need the Snowball compiler at build time.
 
-From 2026-12-28 onward, frostem's daily sync follows official stable release tags of upstream [`snowballstem/snowball`](https://github.com/snowballstem/snowball) and does not follow `main`. Earlier releases were built from development snapshots of upstream `main`; some snapshot pins also matched a Snowball release tag. `3.20261223.1` is a 2026-12-23 development snapshot ahead of Snowball `v3.2.1`. It stays available, and sync advances past a snapshot only when a qualifying stable tag contains the pinned commit; older or diverged stable tags are skipped rather than rolling back stemming behavior.
+From 2026-12-28 onward, frostem's daily sync follows official stable release tags of upstream [`snowballstem/snowball`](https://github.com/snowballstem/snowball) and does not follow `main`. Earlier releases were built from development snapshots of upstream `main`; some snapshot pins also matched a Snowball release tag. `3.20261223.1` is a development snapshot of upstream `main` at `3cc18577`, ahead of Snowball `v3.2.1`. It stays available, and sync advances past a snapshot only when a qualifying stable tag contains the pinned commit; older or diverged stable tags are skipped rather than rolling back stemming behavior.
 
 ## Install
 
