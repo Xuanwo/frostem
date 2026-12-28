@@ -99,6 +99,9 @@ mod tests {
     fn all_algorithms_non_empty_with_defaults() {
         // default features enable all
         assert!(!Algorithm::all().is_empty());
+        for pair in Algorithm::all().windows(2) {
+            assert!(pair[0].name() < pair[1].name());
+        }
         for algo in Algorithm::all() {
             let stemmer = Stemmer::new(*algo);
             // smoke: stemming empty / short string must not panic
